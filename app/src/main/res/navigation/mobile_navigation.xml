@@ -700,4 +700,9 @@
         android:name="com.lagradost.cloudstream3.ui.EasterEggMonkeFragment"
         android:label="EasterEggMonkeFragment"
         tools:layout="@layout/fragment_easter_egg_monke" />
+
+    <fragment
+        android:id="@+id/navigation_media_center"
+        android:name="com.lagradost.cloudstream3.ui.mediacenter.MediaCenterFragment"
+        android:label="Medya Merkezi" />
 </navigation>
