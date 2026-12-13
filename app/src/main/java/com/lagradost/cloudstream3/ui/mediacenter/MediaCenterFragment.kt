@@ -177,6 +177,8 @@ class MediaCenterFragment : Fragment() {
             "Siyer ve peygamber kıssaları" to "https://www.youtube.com/results?search_query=siyer+peygamber+kıssaları",
             "İlahiler ve ezgiler" to "https://www.youtube.com/results?search_query=ilahiler",
             "Namaz vakitleri • Adıyaman" to "https://www.diyanet.gov.tr/tr-TR/ namaz-vakitleri",
+            "Ramazan İmsakiyesi • Diyanet resmi vakitleri" to "https://namazvakitleri.diyanet.gov.tr/",
+            "Ramazan İmsakiyesi • 30 günlük çizelge" to "https://www.vakitbul.tr/imsakiye",
             "Hicri takvim ve dini günler" to "https://www.diyanet.gov.tr/"
         )
         islamicSources.forEach { (label, url) -> content.addView(button(label) { openPlatform(url.trim()) }) }
