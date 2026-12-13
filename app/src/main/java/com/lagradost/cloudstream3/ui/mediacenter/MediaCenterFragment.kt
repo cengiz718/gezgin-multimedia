@@ -1,6 +1,13 @@
 package com.lagradost.cloudstream3.ui.mediacenter
 
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -101,7 +108,86 @@ class MediaCenterFragment : Fragment() {
     private lateinit var channelContainer: LinearLayout
     private var channels: List<MediaChannel> = emptyList()
     private var programmes: List<EpgProgramme> = emptyList()
+    private var locationManager: LocationManager? = null
+    private var speedListener: LocationListener? = null
+    private var tripStartedAt = 0L
+    private var tripDistanceMeters = 0.0
+    private var maxSpeedKmh = 0f
+    private var lastTripLocation: Location? = null
+    private var speedValueView: TextView? = null
+    private var tripStatsView: TextView? = null
+    private var speedStartButton: Button? = null
+    private val gpsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) startGpsSpeedometer()
+        else speedValueView?.text = "GPS izni verilmedi"
+    }
 
+    private fun requestGpsPermissionAndStart() {
+        val ctx = context ?: return
+        val fine = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) startGpsSpeedometer() else gpsPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
+    @Suppress("MissingPermission")
+    private fun startGpsSpeedometer() {
+        val ctx = context ?: return
+        val fine = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return
+        try {
+            val manager = ctx.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+            locationManager = manager
+            tripStartedAt = System.currentTimeMillis()
+            lastTripLocation = null
+            val listener = LocationListener { location ->
+                val speedKmh = if (location.hasSpeed()) (location.speed * 3.6f).coerceAtLeast(0f) else 0f
+                lastTripLocation?.let { previous ->
+                    val delta = previous.distanceTo(location).toDouble()
+                    if (delta in 0.5..500.0) tripDistanceMeters += delta
+                }
+                lastTripLocation = location
+                maxSpeedKmh = maxOf(maxSpeedKmh, speedKmh)
+                speedValueView?.text = String.format(Locale("tr", "TR"), "%.0f km/sa", speedKmh)
+                val elapsed = ((System.currentTimeMillis() - tripStartedAt) / 1000L).coerceAtLeast(1L)
+                val average = (tripDistanceMeters / elapsed * 3.6).toFloat()
+                val mm = elapsed / 60
+                val ss = elapsed % 60
+                tripStatsView?.text = String.format(Locale("tr", "TR"), "Ortalama: %.1f km/sa   •   En yüksek: %.0f km/sa\nMesafe: %.2f km   •   Süre: %02d:%02d", average, maxSpeedKmh, tripDistanceMeters / 1000.0, mm, ss)
+            }
+            speedListener = listener
+            val provider = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+            manager.requestLocationUpdates(provider, 1000L, 1f, listener)
+            speedStartButton?.text = "GPS hız ölçümü çalışıyor"
+        } catch (e: Exception) {
+            speedValueView?.text = "GPS başlatılamadı"
+            tripStatsView?.text = e.localizedMessage ?: "Konum sağlayıcısı kullanılamıyor."
+        }
+    }
+
+    private fun stopGpsSpeedometer() {
+        try { speedListener?.let { locationManager?.removeUpdates(it) } } catch (_: Exception) { }
+        speedListener = null
+        locationManager = null
+        speedStartButton?.text = "GPS hız ölçümünü başlat"
+    }
+
+    private fun resetTripStats() {
+        tripStartedAt = System.currentTimeMillis()
+        tripDistanceMeters = 0.0
+        maxSpeedKmh = 0f
+        lastTripLocation = null
+        tripStatsView?.text = "Ortalama: -- km/sa   •   En yüksek: 0 km/sa\nMesafe: 0,00 km   •   Süre: 00:00"
+    }
+
+    override fun onStop() {
+        stopGpsSpeedometer()
+        super.onStop()
+    }
     override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         val context = requireContext()
         val scroll = ScrollView(context)
@@ -115,6 +201,32 @@ class MediaCenterFragment : Fragment() {
             textSize = 21f
             setPadding(0, 8, 0, 18)
         })
+        content.addView(TextView(context).apply {
+            text = "DİJİTAL ARAÇ KADRANI"
+            textSize = 19f
+            setPadding(0, 18, 0, 6)
+        })
+        speedValueView = TextView(context).apply {
+            text = "0 km/sa"
+            textSize = 46f
+            setPadding(0, 8, 0, 4)
+        }
+        content.addView(speedValueView)
+        tripStatsView = TextView(context).apply {
+            text = "Ortalama: -- km/sa   •   En yüksek: -- km/sa\nMesafe: 0,00 km   •   Süre: 00:00"
+            textSize = 14f
+            setPadding(0, 2, 0, 8)
+        }
+        content.addView(tripStatsView)
+        speedStartButton = button("GPS hız ölçümünü başlat") { requestGpsPermissionAndStart() }
+        content.addView(speedStartButton)
+        content.addView(button("Yolculuk verilerini sıfırla") { resetTripStats() })
+        content.addView(TextView(context).apply {
+            text = "Hız, telefon GPS verisinden tahmin edilir; tünel ve zayıf sinyalde doğruluk düşebilir. Araç göstergesi veya OBD-II ölçümü değildir. Telefonu sürüş sırasında elle kullanmayın."
+            textSize = 12f
+            setPadding(0, 4, 0, 14)
+        })
+
         status = TextView(context).apply { text = "M3U kanal listesi ve XMLTV EPG bağlantısı ekleyin."; textSize = 14f }
         content.addView(status)
 
