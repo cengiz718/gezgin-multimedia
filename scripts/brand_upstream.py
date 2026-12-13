@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Apply Gezgin Multimedia branding and its compatible default CloudStream repository."""
+"""Apply Gezgin Multimedia branding, repositories, and its black-gold color theme."""
 from pathlib import Path
-import re
 import sys
 
 root = Path(sys.argv[1]).resolve()
@@ -33,13 +32,34 @@ replace_once(
     '<string name="app_name">Gezgin Multimedia</string>',
 )
 
-# CloudStream accepts CloudStream repository.json manifests, not Nuvio addon manifests.
-# Add the compatible BigBullApp CloudStream repository without overwriting user repositories.
+# Black-gold palette only: no layouts, navigation, player, or feature logic changes.
+palette = [
+    ('<color name="colorPrimary">#FA823D</color>', '<color name="colorPrimary">#D4AF37</color>'),
+    ('<color name="colorPrimaryDark">#E6732E</color>', '<color name="colorPrimaryDark">#A98218</color>'),
+    ('<color name="colorAccent">#F57E3B</color>', '<color name="colorAccent">#F2D675</color>'),
+    ('<color name="primaryGrayBackground">#2B2C30</color>', '<color name="primaryGrayBackground">#17140D</color>'),
+    ('<color name="primaryBlackBackground">#111111</color>', '<color name="primaryBlackBackground">#090806</color>'),
+    ('<color name="iconGrayBackground">#1C1C20</color>', '<color name="iconGrayBackground">#100E09</color>'),
+    ('<color name="boxItemBackground">#161616</color>', '<color name="boxItemBackground">#201B10</color>'),
+    ('<color name="iconColor">#9ba0a6</color>', '<color name="iconColor">#D4AF37</color>'),
+    ('<color name="colorSearch">#303135</color>', '<color name="colorSearch">#201B10</color>'),
+]
+for old, new in palette:
+    replace_once("app/src/main/res/values/colors.xml", old, new)
+
+# CloudStream-compatible built-in repositories; retain all user-added repositories.
 vm = root / "app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt"
 data = vm.read_text(encoding="utf-8")
+repos = """arrayOf(
+            RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
+            RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
+            RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
+            RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
+            RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
+            RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
+            RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
+        )"""
 old1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES"""
-new1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
             RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
             RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
@@ -50,8 +70,6 @@ new1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
         )"""
 old2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-        ?: emptyArray()) + PREBUILT_REPOSITORIES"""
-new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
         ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
         RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
         RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
@@ -59,10 +77,20 @@ new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
         RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
         RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
     )"""
+new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
+        RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
+        RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
+        RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
+        RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
+        RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
+        RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
+        RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
+    )"""
 if data.count(old1) != 1 or data.count(old2) != 1:
     raise SystemExit("Repository integration anchor mismatch; source may have changed")
-data = data.replace(old1, new1, 1).replace(old2, new2, 1)
+data = data.replace(old2, new2, 1)
 vm.write_text(data, encoding="utf-8")
 checks.append(str(vm.relative_to(root)))
 
-print("Gezgin branding applied:", ", ".join(checks))
+print("Gezgin branding, black-gold theme, and repository integration applied:", ", ".join(checks))
