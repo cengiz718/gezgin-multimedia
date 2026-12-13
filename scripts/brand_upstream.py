@@ -41,13 +41,17 @@ old1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES"""
 new1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
-            RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json")
+            RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
+            RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
+            RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json")
         )"""
 old2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
         ?: emptyArray()) + PREBUILT_REPOSITORIES"""
 new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
         ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
-        RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json")
+        RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
+        RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
+        RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json")
     )"""
 if data.count(old1) != 1 or data.count(old2) != 1:
     raise SystemExit("Repository integration anchor mismatch; source may have changed")
