@@ -12,18 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Gezgin Multimedia repository
+      - name: Checkout Gezgin Multimedia source
         uses: actions/checkout@v4
-
-      - name: Checkout upstream CloudX source
-        uses: actions/checkout@v4
-        with:
-          repository: Radhe-9126/CloudX
-          ref: master
-          path: upstream
-
-      - name: Apply Gezgin Multimedia branding and repository integration
-        run: python3 scripts/brand_upstream.py upstream
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -32,17 +22,15 @@ jobs:
           java-version: '17'
 
       - name: Make Gradle wrapper executable
-        working-directory: upstream
         run: chmod +x gradlew
 
       - name: Build Android APK
-        working-directory: upstream
         run: ./gradlew --no-daemon assemblePrereleaseDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: gezgin-multimedia-prerelease-debug-apk
-          path: upstream/app/build/outputs/apk/prerelease/debug/*.apk
+          path: app/build/outputs/apk/prerelease/debug/*.apk
           if-no-files-found: error
           retention-days: 14
