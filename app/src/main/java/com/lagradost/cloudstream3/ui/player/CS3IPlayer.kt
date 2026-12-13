@@ -1120,11 +1120,14 @@ class CS3IPlayer : IPlayer {
             cacheSize <= 0 -> DefaultLoadControl.DEFAULT_TARGET_BUFFER_BYTES
             else -> minOf(cacheSize, Int.MAX_VALUE.toLong()).toInt()
         }
+        val selectedBufferMs = videoBufferMs
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
         val maximumBufferMs = when {
             !smartBuffering -> 10_000
-            lowRamMode -> minOf(videoBufferMs.takeIf { it > 0 }?.toInt() ?: 30_000, 30_000)
+            lowRamMode -> if (videoBufferMs > 0) selectedBufferMs.coerceIn(10_000, 30_000) else 30_000
             videoBufferMs <= 0 -> DefaultLoadControl.DEFAULT_MAX_BUFFER_MS
-            else -> videoBufferMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            else -> selectedBufferMs.coerceAtLeast(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS)
         }
 
         val exoPlayerBuilder =
