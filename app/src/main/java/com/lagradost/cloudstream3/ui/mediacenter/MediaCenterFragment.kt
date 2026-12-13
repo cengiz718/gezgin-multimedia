@@ -301,9 +301,17 @@ class MediaCenterFragment : Fragment() {
             textSize = 12f
             setPadding(0, 4, 0, 12)
         })
+        prefs.getString("m3u", null)?.takeIf { it.isNotBlank() }?.let { loadPlaylist(it) }
+        prefs.getString("epg", null)?.takeIf { it.isNotBlank() }?.let { loadEpg(it) }
         return scroll
     }
 
+
+    private fun parseXmlTvTime(value: String): Long? {
+        return runCatching {
+            SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US).parse(value.trim())?.time
+        }.getOrNull()
+    }
 
     private fun loadLive(target: TextView, loading: String, request: () -> String) {
         target.text = loading
@@ -332,6 +340,10 @@ class MediaCenterFragment : Fragment() {
                     "link" -> if (inItem) {
                         val href = parser.getAttributeValue(null, "href")
                         if (!href.isNullOrBlank()) link = href else inLink = true
+                    }
+                    "enclosure", "content" -> if (inItem) {
+                        val mediaUrl = parser.getAttributeValue(null, "url")
+                        if (!mediaUrl.isNullOrBlank()) link = mediaUrl
                     }
                 }
                 XmlPullParser.TEXT -> if (inItem) {
@@ -405,10 +417,19 @@ class MediaCenterFragment : Fragment() {
         channelContainer.removeAllViews()
         status.text = "${channels.size} kanal • ${programmes.size} EPG kaydı"
         channels.forEach { channel ->
-            val now = programmes.firstOrNull { it.channelId == channel.tvgId }
+            val channelPrograms = programmes.filter { it.channelId == channel.tvgId }
+            val currentTime = System.currentTimeMillis()
+            val current = channelPrograms.firstOrNull {
+                val start = parseXmlTvTime(it.start)
+                val stop = parseXmlTvTime(it.stop)
+                start != null && stop != null && currentTime in start until stop
+            }
+            val next = channelPrograms.filter { (parseXmlTvTime(it.start) ?: Long.MIN_VALUE) > currentTime }
+                .minByOrNull { parseXmlTvTime(it.start) ?: Long.MAX_VALUE }
             channelContainer.addView(TextView(requireContext()).apply {
                 text = "${channel.name}\n${channel.group}" +
-                    (now?.let { "\nŞimdi: ${it.title}  (${it.start} – ${it.stop})" } ?: "\nEPG programı bulunamadı")
+                    (current?.let { "\nŞimdi: ${it.title}" } ?: "\nŞu anda yayın bilgisi yok") +
+                    (next?.let { "\nSırada: ${it.title} (${it.start})" } ?: "")
                 textSize = 15f
                 setPadding(12, 14, 12, 14)
                 isFocusable = true
