@@ -263,7 +263,7 @@
     <string name="video_ram_description">Çok yükseğe ayarlanırsa düşük belleğe sahip cihazlarda çökmelere neden olur (örn. Android TV).</string>
     <string name="video_disk_description">Çok yükseğe ayarlanırsa düşük depolama alanına sahip sistemlerde sorunlara neden olur (örn. Android TV).</string>
     <string name="dns_pref">HTTPS üzerinden DNS</string>
-    <string name="dns_pref_summary">İnernet servis sağlayıcı kısıtlamalarını aşmak için kullanışlıdır</string>
+    <string name="dns_pref_summary">İsteğe bağlı şifreli DNS kullanarak internet servis sağlayıcısı kaynaklı alan adı engellemelerini aşmaya yardımcı olur.</string>
     <string name="add_site_pref">Siteyi klonla</string>
     <string name="remove_site_pref">Siteyi kaldır</string>
     <string name="add_site_summary">Mevcut bir sitenin farklı bir URL üstündeki kopyasını ekleyin</string>
