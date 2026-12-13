@@ -49,9 +49,9 @@ object MediaCenterParser {
             val line = raw.trim()
             if (line.startsWith("#EXTINF", true)) {
                 name = line.substringAfterLast(',', "İsimsiz kanal").trim()
-                group = Regex("""group-title="([^"]*)"""").find(line)?.groupValues?.get(1) ?: "Genel"
-                logo = Regex("""tvg-logo="([^"]*)"""").find(line)?.groupValues?.get(1)
-                id = Regex("""tvg-id="([^"]*)"""").find(line)?.groupValues?.get(1)
+                group = Regex("group-title=\\\"([^\\\"]*)\\\"").find(line)?.groupValues?.get(1) ?: "Genel"
+                logo = Regex("tvg-logo=\\\"([^\\\"]*)\\\"").find(line)?.groupValues?.get(1)
+                id = Regex("tvg-id=\\\"([^\\\"]*)\\\"").find(line)?.groupValues?.get(1)
             } else if (line.isNotEmpty() && !line.startsWith("#") &&
                 (line.startsWith("http://") || line.startsWith("https://"))) {
                 result += MediaChannel(name.ifBlank { line }, line, group, logo, id)
@@ -97,6 +97,7 @@ class MediaCenterFragment : Fragment() {
     private val prefs by lazy { requireContext().getSharedPreferences("gezgin_media_center", 0) }
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
+    private lateinit var channelContainer: LinearLayout
     private var channels: List<MediaChannel> = emptyList()
     private var programmes: List<EpgProgramme> = emptyList()
 
@@ -115,6 +116,8 @@ class MediaCenterFragment : Fragment() {
         })
         status = TextView(context).apply { text = "M3U kanal listesi ve XMLTV EPG bağlantısı ekleyin."; textSize = 14f }
         content.addView(status)
+        channelContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(channelContainer)
         val playlist = field("M3U / M3U8 oynatma listesi URL")
         val epg = field("XMLTV EPG URL")
         content.addView(button("Kanal listesini yükle") { loadPlaylist(playlist.text.toString()) })
@@ -176,7 +179,7 @@ class MediaCenterFragment : Fragment() {
             "İslami sohbet ve vaaz yayınları" to "https://www.youtube.com/results?search_query=islami+sohbet+vaaz",
             "Siyer ve peygamber kıssaları" to "https://www.youtube.com/results?search_query=siyer+peygamber+kıssaları",
             "İlahiler ve ezgiler" to "https://www.youtube.com/results?search_query=ilahiler",
-            "Namaz vakitleri • Adıyaman" to "https://www.diyanet.gov.tr/tr-TR/ namaz-vakitleri",
+            "Namaz vakitleri • Adıyaman" to "https://namazvakitleri.diyanet.gov.tr/",
             "Ramazan İmsakiyesi • Diyanet resmi vakitleri" to "https://namazvakitleri.diyanet.gov.tr/",
             "Ramazan İmsakiyesi • 30 günlük çizelge" to "https://www.vakitbul.tr/imsakiye",
             "Hicri takvim ve dini günler" to "https://www.diyanet.gov.tr/"
@@ -266,11 +269,11 @@ class MediaCenterFragment : Fragment() {
     }
 
     private fun renderChannels() {
-        content.removeViews( content.indexOfChild(status) + 1, content.childCount - content.indexOfChild(status) - 1 )
+        channelContainer.removeAllViews()
         status.text = "${channels.size} kanal • ${programmes.size} EPG kaydı"
         channels.forEach { channel ->
             val now = programmes.firstOrNull { it.channelId == channel.tvgId }
-            content.addView(TextView(requireContext()).apply {
+            channelContainer.addView(TextView(requireContext()).apply {
                 text = "${channel.name}\n${channel.group}" +
                     (now?.let { "\nŞimdi: ${it.title}  (${it.start} – ${it.stop})" } ?: "\nEPG programı bulunamadı")
                 textSize = 15f
