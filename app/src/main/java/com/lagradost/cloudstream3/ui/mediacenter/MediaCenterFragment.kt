@@ -291,14 +291,9 @@ class MediaCenterFragment : Fragment() {
             .setPositiveButton("Yol tarifi") { _, _ ->
                 val query = destination.text?.toString()?.trim().orEmpty()
                 if (query.isNotBlank()) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(query)))
-                    try {
-                        startActivity(Intent.createChooser(intent, "Navigasyon uygulaması"))
-                    } catch (_: ActivityNotFoundException) {
-                        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query)))
-                        runCatching { startActivity(Intent.createChooser(geo, "Harita uygulaması")) }
-                            .onFailure { status.text = "Uyumlu navigasyon uygulaması bulunamadı." }
-                    }
+                    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query)))
+                    runCatching { startActivity(Intent.createChooser(geo, "Harita / çevrimdışı navigasyon uygulaması")) }
+                        .onFailure { status.text = "Uyumlu harita uygulaması bulunamadı." }
                 }
             }.create()
         dialog.show()
@@ -323,6 +318,11 @@ class MediaCenterFragment : Fragment() {
         sensorManager?.unregisterListener(vehicleSensors)
     }
 
+    override fun onStart() {
+        super.onStart()
+        registerVehicleSensors()
+    }
+
     override fun onStop() {
         stopGpsSpeedometer()
         unregisterVehicleSensors()
@@ -330,7 +330,6 @@ class MediaCenterFragment : Fragment() {
     }
     override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         val context = requireContext()
-        registerVehicleSensors()
         val scroll = ScrollView(context)
         content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
