@@ -10,4 +10,8 @@
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="always|collapseActionView"
         tools:ignore="AppCompatResource" />
+    <item
+        android:id="@+id/auto_discover_repositories"
+        android:title="Otomatik repo bul"
+        app:showAsAction="never" />
 </menu>
