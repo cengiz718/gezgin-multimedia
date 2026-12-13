@@ -151,33 +151,54 @@ object RepositoryManager {
     }
 
     /**
-     * Finds public CloudStream repositories on GitHub and validates each manifest
-     * before offering it to the user.
+     * Discovers repositories from a public, community-maintained index.
+     * Every candidate is checked against the CloudStream manifest format and
+     * must expose at least one plugin before it is offered to the user.
      */
     suspend fun discoverRepositories(): List<RepositoryData> {
-        return try {
-            val response = app.get(
-                "https://api.github.com/search/repositories?q=cloudstream+extensions&sort=updated&per_page=50"
-            )
-            val items = JSONObject(response.text).optJSONArray("items") ?: return emptyList()
-            (0 until items.length()).toList().amap { index ->
-                val item = items.optJSONObject(index) ?: return@amap null
-                val owner = item.optJSONObject("owner")?.optString("login").orEmpty()
-                val name = item.optString("name")
-                val branch = item.optString("default_branch").ifBlank { "main" }
-                if (owner.isBlank() || name.isBlank()) return@amap null
-
-                listOf("repo.json", "repository.json").firstNotNullOfOrNull { manifestPath ->
-                    val url = "https://raw.githubusercontent.com/$owner/$name/$branch/$manifestPath"
-                    val manifest = parseRepository(url) ?: return@firstNotNullOfOrNull null
-                    val data = RepositoryData(manifest.iconUrl, manifest.name, url)
-                    if (getRepoPlugins(data).isNullOrEmpty()) null else data
+        val candidates = mutableListOf<RepositoryData>()
+        try {
+            val indexUrl = "https://raw.githubusercontent.com/am-abdulmueed/repo-json/main/pluginstream.json"
+            val index = JSONObject(app.get(indexUrl).text)
+            val entries = index.optJSONArray("repositories")
+            if (entries != null) {
+                for (i in 0 until entries.length()) {
+                    val entry = entries.optJSONObject(i) ?: continue
+                    val url = entry.optString("url").trim()
+                    val name = entry.optString("name").trim()
+                    if (url.startsWith("https://") && name.isNotBlank()) {
+                        candidates.add(RepositoryData(name, url))
+                    }
                 }
-            }.filterNotNull().distinctBy { it.url }
+            }
         } catch (t: Throwable) {
             logError(t)
-            emptyList()
         }
+
+        // Stable fallback sources keep discovery useful if the community index is unavailable.
+        candidates.addAll(
+            listOf(
+                RepositoryData("CloudStream Official", "https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json"),
+                RepositoryData("Adam Knight Mega Repo", "https://raw.githubusercontent.com/admknight/CloudstreamExtensions/master/repo.json"),
+                RepositoryData("Mega Repository", "https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json"),
+                RepositoryData("Turkish CloudStream", "https://raw.githubusercontent.com/Yek5353/cloudstream-extensions/main/repo.json")
+            )
+        )
+
+        return candidates.distinctBy { it.url }.take(60).amap { candidate ->
+            try {
+                val manifest = parseRepository(candidate.url) ?: return@amap null
+                val validated = RepositoryData(
+                    manifest.iconUrl,
+                    manifest.name.ifBlank { candidate.name },
+                    candidate.url
+                )
+                if (getRepoPlugins(validated).isNullOrEmpty()) null else validated
+            } catch (t: Throwable) {
+                logError(t)
+                null
+            }
+        }.filterNotNull().distinctBy { it.url }
     }
 
     suspend fun parseRepository(url: String): Repository? {
