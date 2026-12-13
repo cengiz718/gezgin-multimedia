@@ -125,16 +125,38 @@ class MediaCenterFragment : Fragment() {
             textSize = 18f
         })
         content.addView(TextView(context).apply {
-            text = "RESMÎ PLATFORMLAR"
+            text = "ÜCRETSİZ FİLM • DİZİ • BELGESEL"
             textSize = 18f
         })
-        content.addView(button("YouTube'u aç") { openPlatform("https://www.youtube.com/") })
-        content.addView(button("Netflix'i aç") { openPlatform("https://www.netflix.com/") })
+        val freePlatforms = listOf(
+            "tabii • TRT canlı yayınları ve ücretsiz arşiv" to "https://www.tabii.com/tr",
+            "TRT İzle • TRT program ve arşivi" to "https://www.trt.net.tr/",
+            "puhutv • ücretsiz dizi ve film seçkisi" to "https://puhutv.com/",
+            "YouTube • resmî film, dizi ve belgesel kanalları" to "https://www.youtube.com/",
+            "atv • resmî dizi ve program arşivi" to "https://www.atv.com.tr/",
+            "Kanal D • resmî dizi ve program arşivi" to "https://www.kanald.com.tr/",
+            "Show TV • resmî dizi ve program arşivi" to "https://www.showtv.com.tr/",
+            "NOW • resmî dizi ve program arşivi" to "https://www.nowtv.com.tr/",
+            "Kanal 7 / izle7 • resmî yayın arşivi" to "https://www.izle7.com/",
+            "DMAX • belgesel ve programlar" to "https://www.dmax.com.tr/",
+            "TRT Çocuk • çocuk içerikleri" to "https://www.trtcocuk.net.tr/",
+            "TRT Belgesel • belgesel içerikleri" to "https://www.trtbelgesel.com.tr/"
+        )
+        freePlatforms.forEach { (label, url) ->
+            content.addView(button(label) { openPlatform(url) })
+        }
         content.addView(TextView(context).apply {
-            text = "YouTube içerikleri için resmî uygulama/site açılır. Netflix için geçerli abonelik gerekir."
+            text = "Not: Ücretsiz erişim platforma ve içeriğe göre değişebilir. Bazı içerikler üyelik, reklam veya ücretli paket isteyebilir. Uygulama yalnızca resmî platformu açar; yayın bağlantılarını kopyalamaz."
             textSize = 12f
-            setPadding(0, 4, 0, 12)
+            setPadding(0, 8, 0, 12)
         })
+        content.addView(TextView(context).apply {
+            text = "ABONELİK GEREKTİREN PLATFORMLAR"
+            textSize = 18f
+        })
+        content.addView(button("Netflix'i aç") { openPlatform("https://www.netflix.com/") })
+        content.addView(button("Prime Video'yu aç") { openPlatform("https://www.primevideo.com/") })
+        content.addView(button("Disney+'ı aç") { openPlatform("https://www.disneyplus.com/") })
         content.addView(TextView(context).apply {
             text = "TRT 1  •  TRT Haber  •  TRT Spor  •  TRT Belgesel\nKanal D  •  Show TV  •  ATV  •  NOW  •  Star TV\nTV8  •  Habertürk  •  NTV  •  CNN Türk\n\nCANLI RADYO\nTRT FM  •  TRT Nağme  •  TRT Türkü  •  Radyo 1\nPowerTürk  •  Kral FM  •  Slow Türk  •  NTV Radyo\n\nPODCAST\nRSS podcast akışı desteği sonraki aşamada eklenecek."
             textSize = 14f
