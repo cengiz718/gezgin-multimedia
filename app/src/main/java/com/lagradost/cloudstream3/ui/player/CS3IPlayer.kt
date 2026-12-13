@@ -1116,7 +1116,7 @@ class CS3IPlayer : IPlayer {
         val smartBuffering = playerPreferences.getBoolean("gezgin_buffering_enabled", true)
         val lowRamTargetBytes = 32 * 1024 * 1024
         val targetBufferBytes = when {
-            lowRamMode -> lowRamTargetBytes
+            lowRamMode || !smartBuffering -> lowRamTargetBytes
             cacheSize <= 0 -> DefaultLoadControl.DEFAULT_TARGET_BUFFER_BYTES
             else -> minOf(cacheSize, Int.MAX_VALUE.toLong()).toInt()
         }
