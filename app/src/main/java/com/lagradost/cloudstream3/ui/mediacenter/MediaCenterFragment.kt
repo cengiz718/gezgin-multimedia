@@ -398,10 +398,10 @@ class MediaCenterFragment : Fragment() {
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
             .setTitle("Ücretsiz OsmAnd çevrimdışı harita")
             .setMessage(
-                "1. OsmAnd uygulamasını yükleyip açın.\\n" +
-                "2. Menü → Haritalar ve Kaynaklar → İndirilenler bölümüne girin.\\n" +
-                "3. İhtiyacınız olan ülke veya bölge haritasını indirin. Ücretsiz sürümde indirme sınırları bulunabilir; uygulamadaki güncel sınırı kontrol edin.\\n" +
-                "4. İndirme tamamlanınca GPS ile internet olmadan adres arayıp araç rotası oluşturabilirsiniz.\\n\\n" +
+                "1. OsmAnd uygulamasını yükleyip açın.\n" +
+                "2. Menü → Haritalar ve Kaynaklar → İndirilenler bölümüne girin.\n" +
+                "3. İhtiyacınız olan ülke veya bölge haritasını indirin. Ücretsiz sürümde indirme sınırları bulunabilir; uygulamadaki güncel sınırı kontrol edin.\n" +
+                "4. İndirme tamamlanınca GPS ile internet olmadan adres arayıp araç rotası oluşturabilirsiniz.\n\n" +
                 "Harita güncellemelerini ve hedef aramasını önceden internet varken yapmanız önerilir. Canlı trafik internet gerektirir."
             )
             .setNegativeButton("Kapat", null)
@@ -429,10 +429,10 @@ class MediaCenterFragment : Fragment() {
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
             .setTitle("Ücretsiz çevrimdışı navigasyon")
             .setMessage(
-                "1. Organic Maps'i ücretsiz yükleyin.\\n" +
-                "2. Uygulamayı internet bağlantısı varken açın.\\n" +
-                "3. Türkiye haritasını veya kullanacağınız bölgeyi indirin.\\n" +
-                "4. Harita indikten sonra adres arama ve araç rotası internet olmadan çalışır.\\n\\n" +
+                "1. Organic Maps'i ücretsiz yükleyin.\n" +
+                "2. Uygulamayı internet bağlantısı varken açın.\n" +
+                "3. Türkiye haritasını veya kullanacağınız bölgeyi indirin.\n" +
+                "4. Harita indikten sonra adres arama ve araç rotası internet olmadan çalışır.\n\n" +
                 "Organic Maps resmî mağaza açıklamasına göre ücretsiz, reklamsızdır ve sınırsız çevrimdışı harita indirmeyi destekler. Harita verileri OpenStreetMap tabanlıdır."
             )
             .setNegativeButton("Kapat", null)
