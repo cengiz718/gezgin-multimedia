@@ -114,16 +114,16 @@ class MediaCenterFragment : Fragment() {
     private var tripDistanceMeters = 0.0
     private var maxSpeedKmh = 0f
     private var lastTripLocation: Location? = null
-    private var speedValueView: TextView? = null
-    private var tripStatsView: TextView? = null
-    private var speedStartButton: Button? = null
+    private lateinit var speedValueView: TextView
+    private lateinit var tripStatsView: TextView
+    private lateinit var speedStartButton: Button
     private val gpsPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         ) startGpsSpeedometer()
-        else speedValueView?.text = "GPS izni verilmedi"
+        else speedValueView.text = "GPS izni verilmedi"
     }
 
     private fun requestGpsPermissionAndStart() {
@@ -157,12 +157,12 @@ class MediaCenterFragment : Fragment() {
                 val average = (tripDistanceMeters / elapsed * 3.6).toFloat()
                 val mm = elapsed / 60
                 val ss = elapsed % 60
-                tripStatsView?.text = String.format(Locale("tr", "TR"), "Ortalama: %.1f km/sa   •   En yüksek: %.0f km/sa\nMesafe: %.2f km   •   Süre: %02d:%02d", average, maxSpeedKmh, tripDistanceMeters / 1000.0, mm, ss)
+                tripStatsView.text = String.format(Locale("tr", "TR"), "Ortalama: %.1f km/sa   •   En yüksek: %.0f km/sa\nMesafe: %.2f km   •   Süre: %02d:%02d", average, maxSpeedKmh, tripDistanceMeters / 1000.0, mm, ss)
             }
             speedListener = listener
             val provider = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
             manager.requestLocationUpdates(provider, 1000L, 1f, listener)
-            speedStartButton?.text = "GPS hız ölçümü çalışıyor"
+            speedStartButton.text = "GPS hız ölçümü çalışıyor"
         } catch (e: Exception) {
             speedValueView?.text = "GPS başlatılamadı"
             tripStatsView?.text = e.localizedMessage ?: "Konum sağlayıcısı kullanılamıyor."
