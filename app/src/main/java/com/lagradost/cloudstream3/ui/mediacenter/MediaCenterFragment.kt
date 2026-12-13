@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import org.json.JSONObject
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -213,7 +214,125 @@ class MediaCenterFragment : Fragment() {
             textSize = 12f
             setPadding(0, 4, 0, 16)
         })
+
+        content.addView(TextView(context).apply {
+            text = "CANLI BİLGİ PANOSU"
+            textSize = 19f
+        })
+        val cityField = field("İl adı (varsayılan: Adıyaman)").apply { setText("Adıyaman") }
+        val liveOutput = TextView(context).apply { text = "Hava, döviz ve namaz vakitlerini uygulama içinde yenileyin."; textSize = 14f }
+        content.addView(button("Hava durumunu getir") {
+            loadLive(liveOutput, "Hava durumu yükleniyor…") {
+                val city = java.net.URLEncoder.encode(cityField.text.toString().ifBlank { "Adıyaman" }, "UTF-8")
+                val geo = JSONObject(URL("https://geocoding-api.open-meteo.com/v1/search?name=" + city + "&count=1&language=tr&format=json").readText())
+                val place = geo.optJSONArray("results")?.optJSONObject(0) ?: throw IllegalStateException("İl bulunamadı")
+                val weather = JSONObject(URL("https://api.open-meteo.com/v1/forecast?latitude=" + place.getDouble("latitude") + "&longitude=" + place.getDouble("longitude") + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto").readText())
+                val c = weather.getJSONObject("current")
+                val d = weather.getJSONObject("daily")
+                var result = "📍 " + place.optString("name") + "\nSıcaklık: " + c.optDouble("temperature_2m") + " °C\nHissedilen: " + c.optDouble("apparent_temperature") + " °C\nNem: %" + c.optInt("relative_humidity_2m") + "\nRüzgâr: " + c.optDouble("wind_speed_10m") + " km/sa\nYağış: " + c.optDouble("precipitation") + " mm\n\n3 günlük tahmin:"
+                for (i in 0 until minOf(3, d.getJSONArray("time").length())) {
+                    result += "\n" + d.getJSONArray("time").getString(i) + ": " + d.getJSONArray("temperature_2m_min").getDouble(i) + "° / " + d.getJSONArray("temperature_2m_max").getDouble(i) + "° • Yağış % " + d.getJSONArray("precipitation_probability_max").getInt(i)
+                }
+                result + "\nKaynak: Open-Meteo"
+            }
+        })
+        content.addView(button("Döviz kurlarını yenile") {
+            loadLive(liveOutput, "Döviz kurları yükleniyor…") {
+                val j = JSONObject(URL("https://api.frankfurter.dev/v1/latest?base=USD&symbols=TRY,EUR,GBP").readText())
+                val rates = j.getJSONObject("rates")
+                "USD/TRY: " + rates.optDouble("TRY") + "\nEUR/TRY: " + rates.optDouble("EUR") + "\nGBP/TRY: " + rates.optDouble("GBP") + "\nTarih: " + j.optString("date") + "\nReferans kurudur; banka alış-satış fiyatı değildir."
+            }
+        })
+        content.addView(button("Haber başlıklarını yenile") {
+            loadLive(liveOutput, "Haberler yükleniyor…") {
+                readRss("https://www.trthaber.com/sondakika_articles.rss").take(12).mapIndexed { i, item -> (i + 1).toString() + ". " + item.first }.joinToString("\n\n")
+            }
+        })
+        content.addView(button("Namaz vakitlerini getir") {
+            loadLive(liveOutput, "Namaz vakitleri yükleniyor…") {
+                val city = java.net.URLEncoder.encode(cityField.text.toString().ifBlank { "Adıyaman" }, "UTF-8")
+                val j = JSONObject(URL("https://api.aladhan.com/v1/timingsByCity?city=" + city + "&country=Turkey&method=13").readText()).getJSONObject("data")
+                val t = j.getJSONObject("timings")
+                "📅 " + j.getJSONObject("date").optString("readable") + "\nİmsak: " + t.optString("Fajr") + "\nGüneş: " + t.optString("Sunrise") + "\nÖğle: " + t.optString("Dhuhr") + "\nİkindi: " + t.optString("Asr") + "\nAkşam: " + t.optString("Maghrib") + "\nYatsı: " + t.optString("Isha") + "\nAlAdhan hesaplama servisi; Diyanet resmî vakti değildir."
+            }
+        })
+        content.addView(liveOutput)
+
+        content.addView(TextView(context).apply { text = "PODCAST • RSS"; textSize = 19f })
+        val podcastUrl = field("Podcast RSS / Atom adresi")
+        val podcastList = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(button("Podcast yayınlarını yükle") {
+            val feed = podcastUrl.text.toString().trim()
+            if (feed.isBlank()) status.text = "Podcast RSS bağlantısı girin."
+            else loadLive(status, "Podcast yükleniyor…") {
+                val items = readRss(feed)
+                require(items.isNotEmpty()) { "Akışta yayın bulunamadı." }
+                requireActivity().runOnUiThread {
+                    podcastList.removeAllViews()
+                    items.take(30).forEach { item -> podcastList.addView(button(item.first) { if (item.second.isNotBlank()) openPlatform(item.second) }) }
+                }
+                "Podcast akışından " + items.size + " yayın bulundu."
+            }
+        })
+        content.addView(podcastList)
+
+        content.addView(TextView(context).apply { text = "XTREAM CODES • IPTV"; textSize = 19f })
+        val xtreamHost = field("Xtream sunucu adresi (https://sunucu:port)")
+        val xtreamUser = field("Xtream kullanıcı adı")
+        val xtreamPass = field("Xtream şifresi")
+        content.addView(button("Xtream M3U listesini yükle") {
+            val host = xtreamHost.text.toString().trim().trimEnd('/')
+            val user = xtreamUser.text.toString().trim()
+            val pass = xtreamPass.text.toString().trim()
+            if (!(host.startsWith("https://") || host.startsWith("http://")) || user.isBlank() || pass.isBlank()) status.text = "Sunucu, kullanıcı adı ve şifre girin."
+            else loadPlaylist(host + "/get.php?username=" + java.net.URLEncoder.encode(user, "UTF-8") + "&password=" + java.net.URLEncoder.encode(pass, "UTF-8") + "&type=m3u_plus&output=ts")
+        })
         return scroll
+    }
+
+
+    private fun loadLive(target: TextView, loading: String, request: () -> String) {
+        target.text = loading
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { withContext(Dispatchers.IO) { request() } }
+                .onSuccess { target.text = it }
+                .onFailure { target.text = "Veri alınamadı: " + (it.message ?: "Bağlantı hatası") }
+        }
+    }
+
+    private fun readRss(url: String): List<Pair<String, String>> {
+        val parser = XmlPullParserFactory.newInstance().newPullParser()
+        parser.setInput(URL(url).openStream().reader())
+        val items = mutableListOf<Pair<String, String>>()
+        var inItem = false
+        var inTitle = false
+        var inLink = false
+        var title = ""
+        var link = ""
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> when (parser.name.lowercase(Locale.ROOT)) {
+                    "item", "entry" -> { inItem = true; title = ""; link = "" }
+                    "title" -> if (inItem) inTitle = true
+                    "link" -> if (inItem) {
+                        val href = parser.getAttributeValue(null, "href")
+                        if (!href.isNullOrBlank()) link = href else inLink = true
+                    }
+                }
+                XmlPullParser.TEXT -> if (inItem) {
+                    if (inTitle) title += parser.text
+                    if (inLink) link += parser.text
+                }
+                XmlPullParser.END_TAG -> when (parser.name.lowercase(Locale.ROOT)) {
+                    "title" -> inTitle = false
+                    "link" -> inLink = false
+                    "item", "entry" -> { if (title.isNotBlank()) items += title.trim() to link.trim(); inItem = false }
+                }
+            }
+            event = parser.next()
+        }
+        return items
     }
 
     private fun openPlatform(url: String) {
