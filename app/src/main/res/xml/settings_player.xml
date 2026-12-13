@@ -171,6 +171,18 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_category_cache">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:icon="@drawable/ic_baseline_storage_24"
+            android:key="@string/gezgin_buffering_key"
+            android:summary="@string/gezgin_buffering_summary"
+            android:title="@string/gezgin_buffering_title" />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:icon="@drawable/ic_baseline_storage_24"
+            android:key="@string/gezgin_low_ram_key"
+            android:summary="@string/gezgin_low_ram_summary"
+            android:title="@string/gezgin_low_ram_title" />
         <Preference
             android:icon="@drawable/ic_baseline_storage_24"
             android:key="@string/video_buffer_disk_key"
@@ -221,5 +233,12 @@
             app:min="5"
             app:seekBarIncrement="5"
             app:showSeekBarValue="true" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/gezgin_network_category">
+        <Preference
+            android:icon="@drawable/ic_baseline_settings_24"
+            android:key="@string/gezgin_dns_key"
+            android:summary="@string/gezgin_dns_summary"
+            android:title="@string/gezgin_dns_title" />
     </PreferenceCategory>
 </PreferenceScreen>
