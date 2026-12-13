@@ -284,18 +284,50 @@ class MediaCenterFragment : Fragment() {
         } else {
             Uri.parse("yandexmaps://maps.yandex.com/?text=" + Uri.encode(search))
         }
-        val intent = Intent(Intent.ACTION_VIEW, uri)
         try {
-            startActivity(intent)
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: ActivityNotFoundException) {
+            status.text = "Yandex Maps bulunamadı; Google Maps yedek olarak açılıyor."
+            openGoogleMaps(search)
+        }
+    }
+
+    private fun openGoogleMaps(search: String?) {
+        val encoded = Uri.encode(search.orEmpty())
+        val appUri = if (search.isNullOrBlank()) {
+            Uri.parse("geo:0,0")
+        } else {
+            Uri.parse("geo:0,0?q=$encoded")
+        }
+        try {
+            val appIntent = Intent(Intent.ACTION_VIEW, appUri).apply {
+                setPackage("com.google.android.apps.maps")
+            }
+            startActivity(appIntent)
         } catch (_: ActivityNotFoundException) {
             val webUri = if (search.isNullOrBlank()) {
-                Uri.parse("https://yandex.com/maps/")
+                Uri.parse("https://www.google.com/maps")
             } else {
-                Uri.parse("https://yandex.com/maps/?text=" + Uri.encode(search))
+                Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")
             }
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, webUri)) }
-                .onFailure { status.text = "Yandex Maps açılamadı." }
+                .onFailure { status.text = "Yandex ve Google Maps açılamadı." }
         }
+    }
+
+    private fun showGoogleOfflineInstructions() {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Google Maps çevrimdışı harita")
+            .setMessage(
+                "1. Google Maps'i açın.\n" +
+                "2. Profil fotoğrafınıza dokunun.\n" +
+                "3. Çevrimdışı haritalar → Kendi haritanı seç bölümüne girin.\n" +
+                "4. Adıyaman veya ihtiyacınız olan bölgeyi seçip indirin.\n\n" +
+                "İndirilen alanlarda temel harita ve araç rotası çevrimdışı kullanılabilir. Trafik, toplu taşıma ve alternatif rota gibi çevrimiçi bilgiler internet gerektirir."
+            )
+            .setNegativeButton("Kapat", null)
+            .setPositiveButton("Google Maps'i aç") { _, _ -> openGoogleMaps(null) }
+            .show()
     }
 
     private fun openYandexSearch() {
@@ -426,11 +458,13 @@ class MediaCenterFragment : Fragment() {
             textSize = 18f
             setPadding(0, 14, 0, 6)
         })
-        content.addView(button("Yandex Maps — çevrimiçi harita") { openYandexMaps(null) })
+        content.addView(button("Yandex Maps — ana harita") { openYandexMaps(null) })
         content.addView(button("Yandex Maps — yer / adres ara") { openYandexSearch() })
         content.addView(button("Yandex çevrimdışı harita indir") { showYandexOfflineInstructions() })
+        content.addView(button("Google Maps — yedek harita") { openGoogleMaps(null) })
+        content.addView(button("Google çevrimdışı harita indir") { showGoogleOfflineInstructions() })
         content.addView(TextView(context).apply {
-            text = "Çevrimdışı kullanım için Yandex Maps uygulamasında Profil → Çevrimdışı haritalar bölümünden Adıyaman ve gideceğiniz diğer bölgeleri önceden indirin. İndirilen haritalar Yandex uygulamasında saklanır."
+            text = "Öncelikli harita Yandex'tir. Yandex açılamazsa Google Maps'i yedek olarak kullanın. Her iki uygulamada da çevrimdışı bölgeleri önceden indirmeniz gerekir."
             textSize = 12f
             setPadding(0, 4, 0, 14)
         })
