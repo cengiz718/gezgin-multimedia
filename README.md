@@ -14,6 +14,7 @@ GitHub Actions builds the `prereleaseDebug` APK. The workflow applies the Gezgin
 - TurkSinema: https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json
 - WioSinema: https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json
 - WioAnime: https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json
+- MegaWio (WioLand): https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json
 
 These three CloudStream-compatible repositories are added as built-in sources in the Extensions screen. Existing user-added repositories and the app's existing library/bookmark features are preserved. ## Nuvio-only manifests
 
