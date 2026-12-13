@@ -150,6 +150,36 @@ object RepositoryManager {
         } else null
     }
 
+    /**
+     * Finds public CloudStream repositories on GitHub and validates each manifest
+     * before offering it to the user.
+     */
+    suspend fun discoverRepositories(): List<RepositoryData> {
+        return try {
+            val response = app.get(
+                "https://api.github.com/search/repositories?q=cloudstream+extensions&sort=updated&per_page=50"
+            )
+            val items = JSONObject(response.text).optJSONArray("items") ?: return emptyList()
+            (0 until items.length()).toList().amap { index ->
+                val item = items.optJSONObject(index) ?: return@amap null
+                val owner = item.optJSONObject("owner")?.optString("login").orEmpty()
+                val name = item.optString("name")
+                val branch = item.optString("default_branch").ifBlank { "main" }
+                if (owner.isBlank() || name.isBlank()) return@amap null
+
+                listOf("repo.json", "repository.json").firstNotNullOfOrNull { manifestPath ->
+                    val url = "https://raw.githubusercontent.com/$owner/$name/$branch/$manifestPath"
+                    val manifest = parseRepository(url) ?: return@firstNotNullOfOrNull null
+                    val data = RepositoryData(manifest.iconUrl, manifest.name, url)
+                    if (getRepoPlugins(data).isNullOrEmpty()) null else data
+                }
+            }.filterNotNull().distinctBy { it.url }
+        } catch (t: Throwable) {
+            logError(t)
+            emptyList()
+        }
+    }
+
     suspend fun parseRepository(url: String): Repository? {
         return safeAsync {
             // Take manifestVersion and such into account later
