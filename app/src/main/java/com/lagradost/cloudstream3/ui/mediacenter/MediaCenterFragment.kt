@@ -400,7 +400,7 @@ class MediaCenterFragment : Fragment() {
             .setMessage(
                 "1. OsmAnd uygulamasını yükleyip açın.\\n" +
                 "2. Menü → Haritalar ve Kaynaklar → İndirilenler bölümüne girin.\\n" +
-                "3. Türkiye haritasını indirin. Ücretsiz sürümde bir bölge (Türkiye) içindeki haritalar indirilebilir.\\n" +
+                "3. İhtiyacınız olan ülke veya bölge haritasını indirin. Ücretsiz sürümde indirme sınırları bulunabilir; uygulamadaki güncel sınırı kontrol edin.\\n" +
                 "4. İndirme tamamlanınca GPS ile internet olmadan adres arayıp araç rotası oluşturabilirsiniz.\\n\\n" +
                 "Harita güncellemelerini ve hedef aramasını önceden internet varken yapmanız önerilir. Canlı trafik internet gerektirir."
             )
