@@ -278,25 +278,55 @@ class MediaCenterFragment : Fragment() {
         tripStatsView?.text = "Ortalama: -- km/sa   •   En yüksek: 0 km/sa\nMesafe: 0,00 km   •   Süre: 00:00"
     }
 
-    private fun openOfflineNavigation() {
+    private fun openYandexMaps(search: String?) {
+        val uri = if (search.isNullOrBlank()) {
+            Uri.parse("yandexmaps://maps.yandex.com/")
+        } else {
+            Uri.parse("yandexmaps://maps.yandex.com/?text=" + Uri.encode(search))
+        }
+        val intent = Intent(Intent.ACTION_VIEW, uri)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            val webUri = if (search.isNullOrBlank()) {
+                Uri.parse("https://yandex.com/maps/")
+            } else {
+                Uri.parse("https://yandex.com/maps/?text=" + Uri.encode(search))
+            }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, webUri)) }
+                .onFailure { status.text = "Yandex Maps açılamadı." }
+        }
+    }
+
+    private fun openYandexSearch() {
         val destination = EditText(requireContext()).apply {
-            hint = "Varış noktası / adres"
+            hint = "Yer, adres veya işletme adı"
             setSingleLine(true)
         }
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("Navigasyon")
-            .setMessage("Çevrimdışı haritası indirilmiş bir navigasyon uygulaması seçin.")
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Yandex Maps'te ara")
             .setView(destination)
             .setNegativeButton("İptal", null)
-            .setPositiveButton("Yol tarifi") { _, _ ->
+            .setPositiveButton("Ara") { _, _ ->
                 val query = destination.text?.toString()?.trim().orEmpty()
-                if (query.isNotBlank()) {
-                    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query)))
-                    runCatching { startActivity(Intent.createChooser(geo, "Harita / çevrimdışı navigasyon uygulaması")) }
-                        .onFailure { status.text = "Uyumlu harita uygulaması bulunamadı." }
-                }
-            }.create()
-        dialog.show()
+                if (query.isNotBlank()) openYandexMaps(query)
+            }
+            .show()
+    }
+
+    private fun showYandexOfflineInstructions() {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Yandex çevrimdışı harita")
+            .setMessage(
+                "1. Yandex Maps'i açın.\n" +
+                "2. Profil simgesine dokunun.\n" +
+                "3. Çevrimdışı haritalar bölümüne girin.\n" +
+                "4. Adıyaman veya ihtiyacınız olan bölgeyi aratıp indirin.\n\n" +
+                "İndirme tamamlandıktan sonra Yandex Maps, internet bağlantısı olmadığında indirilen bölgelerde çevrimdışı harita ve araç rotası sunabilir. Trafik bilgisi ve yol olayları çevrimdışında kullanılamaz."
+            )
+            .setNegativeButton("Daha sonra", null)
+            .setPositiveButton("Yandex Maps'i aç") { _, _ -> openYandexMaps(null) }
+            .show()
     }
 
     private fun registerVehicleSensors() {
@@ -391,9 +421,16 @@ class MediaCenterFragment : Fragment() {
             textSize = 12f
             setPadding(0, 4, 0, 8)
         })
-        content.addView(button("Çevrimdışı navigasyon aç") { openOfflineNavigation() })
         content.addView(TextView(context).apply {
-            text = "Navigasyon uygulamasında Adıyaman dâhil istediğiniz bölgenin çevrimdışı haritasını önceden indirin. Harita uygulaması desteklemiyorsa internet gerekebilir."
+            text = "Yandex HARİTA VE NAVİGASYON"
+            textSize = 18f
+            setPadding(0, 14, 0, 6)
+        })
+        content.addView(button("Yandex Maps — çevrimiçi harita") { openYandexMaps(null) })
+        content.addView(button("Yandex Maps — yer / adres ara") { openYandexSearch() })
+        content.addView(button("Yandex çevrimdışı harita indir") { showYandexOfflineInstructions() })
+        content.addView(TextView(context).apply {
+            text = "Çevrimdışı kullanım için Yandex Maps uygulamasında Profil → Çevrimdışı haritalar bölümünden Adıyaman ve gideceğiniz diğer bölgeleri önceden indirin. İndirilen haritalar Yandex uygulamasında saklanır."
             textSize = 12f
             setPadding(0, 4, 0, 14)
         })
