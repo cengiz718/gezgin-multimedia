@@ -7,6 +7,8 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import coil3.ImageLoader
@@ -71,6 +73,8 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // Gezgin Multimedia arayüzünü Türkçe başlat.
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("tr"))
         // If we want to initialize Coil as early as possible, maybe when
         // loading an image or GIF in a splash screen activity.
         // buildImageLoader(applicationContext)
