@@ -791,13 +791,5 @@
     <string name="gezgin_low_ram_key">gezgin_low_ram_mode</string>
     <string name="gezgin_low_ram_title">Düşük bellek modu</string>
     <string name="gezgin_low_ram_summary">Bellek kullanımını azaltır; geriye dönük tamponu kapatır ve daha hafif oynatma arabelleği kullanır.</string>
-    <string name="gezgin_network_category">Ağ ve DNS</string>
-    <string name="gezgin_dns_key">gezgin_dns_settings</string>
-    <string name="gezgin_dns_title">Özel DNS ayarları</string>
-    <string name="gezgin_dns_summary">İsteğe bağlı Android Özel DNS sağlayıcısını açar. Ayar cihaz genelinde geçerlidir.</string>
-    <string name="gezgin_dns_dialog_title">Özel DNS sağlayıcısı</string>
-    <string name="gezgin_dns_dialog_message">İsteğe bağlı sağlayıcı adresleri:\\n\\nCloudflare: one.one.one.one\\nGoogle: dns.google\\nQuad9: dns.quad9.net\\n\\nDNS ayarı Gezgin Multimedia'ya özel değildir; Android cihazın tüm bağlantılarına uygulanır. Açılan sistem ekranında Özel DNS sağlayıcısı ana bilgisayar adını girin.</string>
-    <string name="gezgin_dns_open">Android DNS ayarlarını aç</string>
-    <string name="gezgin_close">Kapat</string>
 
 </resources>
