@@ -183,6 +183,11 @@ class SettingsGeneral : BasePreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.settings_general, rootKey)
         val settingsManager = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
+        getPref(R.string.locale_key)?.apply {
+            isEnabled = false
+            summary = "Gezgin Multimedia arayüz dili Türkçe olarak sabitlenmiştir."
+        }
+
         fun getCurrent(): MutableList<CustomSite> {
             return getKey<Array<CustomSite>>(USER_PROVIDER_API)?.toMutableList()
                 ?: mutableListOf()
