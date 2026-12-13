@@ -118,56 +118,6 @@ class MediaCenterFragment : Fragment() {
         status = TextView(context).apply { text = "M3U kanal listesi ve XMLTV EPG bağlantısı ekleyin."; textSize = 14f }
         content.addView(status)
 
-        // User-controlled driving preferences. These are persisted locally and never
-        // override Android Auto / CarPlay platform safety rules.
-        content.addView(TextView(context).apply {
-            text = "ARAÇ VE GÖRÜNÜM TERCİHLERİ"
-            textSize = 18f
-            setPadding(0, 22, 0, 8)
-        })
-        fun preferenceSwitch(label: String, key: String, defaultValue: Boolean, description: String) {
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, 8, 0, 8)
-            }
-            val toggle = androidx.appcompat.widget.SwitchCompat(context).apply {
-                text = label
-                textSize = 15f
-                isChecked = prefs.getBoolean(key, defaultValue)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
-            }
-            row.addView(toggle)
-            row.addView(TextView(context).apply {
-                text = description
-                textSize = 12f
-                setPadding(0, 2, 0, 0)
-            })
-            content.addView(row)
-        }
-        preferenceSwitch(
-            "Sürüş modu",
-            "driving_mode_enabled",
-            false,
-            "Sürücü isteğine bağlıdır. Araç ekranında yalnızca platformun izin verdiği ses ve medya kontrolleri gösterilir."
-        )
-        preferenceSwitch(
-            "Araç bağlantısında otomatik aç",
-            "driving_mode_auto_start",
-            false,
-            "Android Auto bağlantısında sürüş arayüzü tercihini etkinleştirir. Sürüş modu kapalıysa otomatik açılmaz."
-        )
-        preferenceSwitch(
-            "Görsel animasyonlar",
-            "visual_effects_enabled",
-            true,
-            "Hareketli geçişler ve görsel efektler için tercih."
-        )
-        preferenceSwitch(
-            "Arayüz ses efektleri",
-            "ui_sound_effects_enabled",
-            true,
-            "Dokunma ve menü sesleri için tercih."
-        )
         channelContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         content.addView(channelContainer)
         val playlist = field("M3U / M3U8 oynatma listesi URL")
