@@ -1,6 +1,11 @@
 package com.lagradost.cloudstream3.ui.mediacenter
 
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.Gravity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
@@ -44,6 +49,69 @@ data class EpgProgramme(
     val start: String,
     val stop: String
 )
+
+/** Lightweight black-and-gold GPS speed dial. */
+class GpsSpeedDialView(context: android.content.Context) : View(context) {
+    private val gold = 0xFFFFC857.toInt()
+    private val muted = 0xFF9A9A9A.toInt()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var speed = 0f
+
+    fun setSpeed(value: Float) {
+        speed = value.coerceIn(0f, 240f)
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f
+        val cy = height * 0.78f
+        val radius = minOf(width * 0.40f, height * 0.72f)
+        val bounds = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 12f
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.color = 0xFF303030.toInt()
+        canvas.drawArc(bounds, 135f, 270f, false, paint)
+        paint.color = gold
+        paint.strokeWidth = 8f
+        canvas.drawArc(bounds, 135f, 270f * speed / 240f, false, paint)
+        for (i in 0..12) {
+            val angle = Math.toRadians((135 + i * 22.5).toDouble())
+            val inner = radius - 18f
+            val outer = radius - if (i % 3 == 0) 2f else 8f
+            paint.color = if (i % 3 == 0) gold else muted
+            paint.strokeWidth = if (i % 3 == 0) 4f else 2f
+            canvas.drawLine(cx + kotlin.math.cos(angle).toFloat() * inner,
+                cy + kotlin.math.sin(angle).toFloat() * inner,
+                cx + kotlin.math.cos(angle).toFloat() * outer,
+                cy + kotlin.math.sin(angle).toFloat() * outer, paint)
+        }
+        val needle = Math.toRadians(135.0 + 270.0 * speed / 240.0)
+        paint.color = gold
+        paint.strokeWidth = 6f
+        canvas.drawLine(cx, cy, cx + kotlin.math.cos(needle).toFloat() * (radius - 30f),
+            cy + kotlin.math.sin(needle).toFloat() * (radius - 30f), paint)
+        paint.style = Paint.Style.FILL
+        canvas.drawCircle(cx, cy, 10f, paint)
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.color = 0xFFFFFFFF.toInt()
+        paint.textSize = 52f
+        canvas.drawText(speed.toInt().toString(), cx, cy - 12f, paint)
+        paint.color = gold
+        paint.textSize = 17f
+        canvas.drawText("km/sa", cx, cy + 18f, paint)
+        paint.color = muted
+        paint.textSize = 13f
+        for (i in 0..4) {
+            val angle = Math.toRadians((135 + i * 67.5).toDouble())
+            canvas.drawText((i * 60).toString(),
+                cx + kotlin.math.cos(angle).toFloat() * (radius - 42f),
+                cy + kotlin.math.sin(angle).toFloat() * (radius - 42f) + 5f, paint)
+        }
+    }
+}
 
 /** M3U and XMLTV parsers kept separate from the existing CloudStream provider/plugin system. */
 object MediaCenterParser {
@@ -114,6 +182,7 @@ class MediaCenterFragment : Fragment() {
     private var tripDistanceMeters = 0.0
     private var maxSpeedKmh = 0f
     private var lastTripLocation: Location? = null
+    private lateinit var speedometerDial: GpsSpeedDialView
     private lateinit var speedValueView: TextView
     private lateinit var tripStatsView: TextView
     private lateinit var speedStartButton: Button
@@ -153,6 +222,7 @@ class MediaCenterFragment : Fragment() {
                 lastTripLocation = location
                 maxSpeedKmh = maxOf(maxSpeedKmh, speedKmh)
                 speedValueView?.text = String.format(Locale("tr", "TR"), "%.0f km/sa", speedKmh)
+                speedometerDial.setSpeed(speedKmh)
                 val elapsed = ((System.currentTimeMillis() - tripStartedAt) / 1000L).coerceAtLeast(1L)
                 val average = (tripDistanceMeters / elapsed * 3.6).toFloat()
                 val mm = elapsed / 60
@@ -206,10 +276,18 @@ class MediaCenterFragment : Fragment() {
             textSize = 19f
             setPadding(0, 18, 0, 6)
         })
+        speedometerDial = GpsSpeedDialView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (230 * resources.displayMetrics.density).toInt()
+            )
+        }
+        content.addView(speedometerDial)
         speedValueView = TextView(context).apply {
             text = "0 km/sa"
-            textSize = 46f
-            setPadding(0, 8, 0, 4)
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 4)
         }
         content.addView(speedValueView)
         tripStatsView = TextView(context).apply {
