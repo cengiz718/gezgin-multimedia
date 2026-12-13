@@ -409,6 +409,37 @@ class MediaCenterFragment : Fragment() {
             .show()
     }
 
+    private fun openOrganicMaps(search: String? = null) {
+        val uri = if (search.isNullOrBlank()) Uri.parse("geo:0,0")
+            else Uri.parse("geo:0,0?q=" + Uri.encode(search))
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage("app.organicmaps")
+            })
+        } catch (_: ActivityNotFoundException) {
+            status.text = "Organic Maps yüklü değil; ücretsiz indirme sayfası açılıyor."
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=app.organicmaps")))
+            }.onFailure { status.text = "Organic Maps açılamadı." }
+        }
+    }
+
+    private fun showOrganicMapsOfflineInstructions() {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Ücretsiz çevrimdışı navigasyon")
+            .setMessage(
+                "1. Organic Maps'i ücretsiz yükleyin.\\n" +
+                "2. Uygulamayı internet bağlantısı varken açın.\\n" +
+                "3. Türkiye haritasını veya kullanacağınız bölgeyi indirin.\\n" +
+                "4. Harita indikten sonra adres arama ve araç rotası internet olmadan çalışır.\\n\\n" +
+                "Organic Maps resmî mağaza açıklamasına göre ücretsiz, reklamsızdır ve sınırsız çevrimdışı harita indirmeyi destekler. Harita verileri OpenStreetMap tabanlıdır."
+            )
+            .setNegativeButton("Kapat", null)
+            .setPositiveButton("Organic Maps'i aç") { _, _ -> openOrganicMaps() }
+            .show()
+    }
+
     private fun registerVehicleSensors() {
         val ctx = context ?: return
         sensorManager = ctx.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
@@ -511,11 +542,23 @@ class MediaCenterFragment : Fragment() {
         content.addView(button("Yandex çevrimdışı harita indir") { showYandexOfflineInstructions() })
         content.addView(button("Google Maps — yedek harita") { openGoogleMaps(null) })
         content.addView(button("Google çevrimdışı harita indir") { showGoogleOfflineInstructions() })
-        content.addView(button("OsmAnd — ücretsiz çevrimdışı navigasyon") { openOsmAnd() })
+        content.addView(button("Organic Maps — ücretsiz çevrimdışı navigasyon") { openOrganicMaps() })
+        content.addView(button("Organic Maps — adres / hedef ara") {
+            val destination = EditText(context).apply { hint = "Adres veya hedef"; setSingleLine(true) }
+            androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle("Organic Maps'te hedef ara")
+                .setView(destination)
+                .setNegativeButton("İptal", null)
+                .setPositiveButton("Ara") { _, _ ->
+                    destination.text?.toString()?.trim()?.takeIf { it.isNotBlank() }?.let { openOrganicMaps(it) }
+                }.show()
+        })
+        content.addView(button("Organic Maps — ücretsiz harita indir") { showOrganicMapsOfflineInstructions() })
+        content.addView(button("OsmAnd — alternatif navigasyon") { openOsmAnd() })
         content.addView(button("OsmAnd — adres / hedef ara") { openOsmAndSearch() })
-        content.addView(button("OsmAnd — Türkiye haritasını indir") { showOsmAndOfflineInstructions() })
+        content.addView(button("OsmAnd — harita indirme") { showOsmAndOfflineInstructions() })
         content.addView(TextView(context).apply {
-            text = "Öncelikli harita Yandex, yedek Google Maps'tir. OsmAnd ayrıca ücretsiz çevrimdışı navigasyon sunar; ücretsiz sürümde Türkiye tek bölge olarak indirilebilir. Haritaları yola çıkmadan önce indirin."
+            text = "Öncelikli harita Yandex, yedek Google Maps'tir. Tamamen ücretsiz ve sınırsız çevrimdışı harita indirme için Organic Maps önerilir. OsmAnd alternatif olarak sunulur. Haritaları yola çıkmadan önce indirin."
             textSize = 12f
             setPadding(0, 4, 0, 14)
         })
