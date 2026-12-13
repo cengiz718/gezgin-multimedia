@@ -22,7 +22,7 @@
     <string name="new_update_format" formatted="true">Yeni güncelleme bulundu! \n%1$s -&gt; %2$s</string>
     <string name="filler" formatted="true">Dolgu</string>
     <string name="duration_format" formatted="true">%d dakika</string>
-    <string name="app_name">CloudStream</string>
+    <string name="app_name">Gezgin Multimedia</string>
     <string name="play_with_app_name">CloudStream ile oynat</string>
     <string name="title_home">Ana sayfa</string>
     <string name="title_search">Ara</string>
@@ -749,4 +749,20 @@
     <string name="player_is_live">Canlı</string>
     <string name="skip_type_preview">Ön Gösterim</string>
     <string name="video_singular">Video</string>
+
+    <string name="gezgin_buffering_key">gezgin_buffering_enabled</string>
+    <string name="gezgin_buffering_title">Akıllı tamponlama</string>
+    <string name="gezgin_buffering_summary">Oynatmadan önce ve takılma sonrasında veri tamponlamayı etkinleştirir.</string>
+    <string name="gezgin_low_ram_key">gezgin_low_ram_mode</string>
+    <string name="gezgin_low_ram_title">Düşük bellek modu</string>
+    <string name="gezgin_low_ram_summary">Bellek kullanımını azaltır; geriye dönük tamponu kapatır ve daha hafif oynatma arabelleği kullanır.</string>
+    <string name="gezgin_network_category">Ağ ve DNS</string>
+    <string name="gezgin_dns_key">gezgin_dns_settings</string>
+    <string name="gezgin_dns_title">Özel DNS ayarları</string>
+    <string name="gezgin_dns_summary">İsteğe bağlı Android Özel DNS sağlayıcısını açar. Ayar cihaz genelinde geçerlidir.</string>
+    <string name="gezgin_dns_dialog_title">Özel DNS sağlayıcısı</string>
+    <string name="gezgin_dns_dialog_message">İsteğe bağlı sağlayıcı adresleri:\n\nCloudflare: one.one.one.one\nGoogle: dns.google\nQuad9: dns.quad9.net\n\nDNS ayarı yalnızca Gezgin Multimedia için değil, Android cihazın tüm bağlantıları için geçerlidir. Açılan sistem ekranında Özel DNS sağlayıcısı ana bilgisayar adını girin.</string>
+    <string name="gezgin_dns_open">Android DNS ayarlarını aç</string>
+    <string name="gezgin_close">Kapat</string>
+
 </resources>
