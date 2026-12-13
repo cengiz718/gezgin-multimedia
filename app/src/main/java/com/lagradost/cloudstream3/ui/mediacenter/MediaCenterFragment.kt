@@ -1,5 +1,7 @@
 package com.lagradost.cloudstream3.ui.mediacenter
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -123,11 +125,30 @@ class MediaCenterFragment : Fragment() {
             textSize = 18f
         })
         content.addView(TextView(context).apply {
+            text = "RESMÎ PLATFORMLAR"
+            textSize = 18f
+        })
+        content.addView(button("YouTube'u aç") { openPlatform("https://www.youtube.com/") })
+        content.addView(button("Netflix'i aç") { openPlatform("https://www.netflix.com/") })
+        content.addView(TextView(context).apply {
+            text = "YouTube içerikleri için resmî uygulama/site açılır. Netflix için geçerli abonelik gerekir."
+            textSize = 12f
+            setPadding(0, 4, 0, 12)
+        })
+        content.addView(TextView(context).apply {
             text = "TRT 1  •  TRT Haber  •  TRT Spor  •  TRT Belgesel\nKanal D  •  Show TV  •  ATV  •  NOW  •  Star TV\nTV8  •  Habertürk  •  NTV  •  CNN Türk\n\nCANLI RADYO\nTRT FM  •  TRT Nağme  •  TRT Türkü  •  Radyo 1\nPowerTürk  •  Kral FM  •  Slow Türk  •  NTV Radyo\n\nPODCAST\nRSS podcast akışı desteği sonraki aşamada eklenecek."
             textSize = 14f
             setPadding(0, 8, 0, 18)
         })
         return scroll
+    }
+
+    private fun openPlatform(url: String) {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            status.text = "Uygulama açılamadı: ${it.message ?: "Bilinmeyen hata"}"
+        }
     }
 
     private fun field(hintText: String) = EditText(requireContext()).apply {
