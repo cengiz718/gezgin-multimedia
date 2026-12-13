@@ -20,4 +20,9 @@
             android:id="@+id/navigation_settings"
             android:icon="@drawable/settings_icon_selector"
             android:title="@string/title_settings" />
+
+        <item
+            android:id="@+id/navigation_media_center"
+            android:icon="@drawable/baseline_theaters_24"
+            android:title="Medya Merkezi" />
 </menu>
