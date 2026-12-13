@@ -236,7 +236,7 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/gezgin_network_category">
         <Preference
-            android:icon="@drawable/ic_baseline_settings_24"
+            android:icon="@drawable/ic_baseline_storage_24"
             android:key="@string/gezgin_dns_key"
             android:summary="@string/gezgin_dns_summary"
             android:title="@string/gezgin_dns_title" />
