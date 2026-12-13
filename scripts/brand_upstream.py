@@ -50,7 +50,7 @@ for old, new in palette:
 # CloudStream-compatible built-in repositories; retain all user-added repositories.
 vm = root / "app/src/main/java/com/lagradost/cloudstream3/ui/settings/extensions/ExtensionsViewModel.kt"
 data = vm.read_text(encoding="utf-8")
-repos = """arrayOf(
+repo_array = """ + PREBUILT_REPOSITORIES + arrayOf(
             RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
             RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
             RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
@@ -59,37 +59,17 @@ repos = """arrayOf(
             RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
             RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
         )"""
-old1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
-            RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
-            RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
-            RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
-            RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
-            RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
-            RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
-            RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
-        )"""
-old2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-        ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
-        RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
-        RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
-        RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json")
-        RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
-        RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
-    )"""
-new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-        ?: emptyArray()) + PREBUILT_REPOSITORIES + arrayOf(
-        RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
-        RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
-        RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
-        RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
-        RepositoryData("MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"),
-        RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
-        RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
-    )"""
-if data.count(old1) != 1 or data.count(old2) != 1:
-    raise SystemExit("Repository integration anchor mismatch; source may have changed")
-data = data.replace(old2, new2, 1)
+old_urls = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+            ?: emptyArray()) + PREBUILT_REPOSITORIES"""
+new_urls = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+            ?: emptyArray())""" + repo_array
+old_repos = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        ?: emptyArray()) + PREBUILT_REPOSITORIES"""
+new_repos = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        ?: emptyArray())""" + repo_array.replace("            ", "        ").replace("\n        )", "\n    )")
+if data.count(old_urls) != 1 or data.count(old_repos) != 1:
+    raise SystemExit("Expected original upstream repository declarations exactly once each")
+data = data.replace(old_urls, new_urls, 1).replace(old_repos, new_repos, 1)
 vm.write_text(data, encoding="utf-8")
 checks.append(str(vm.relative_to(root)))
 
