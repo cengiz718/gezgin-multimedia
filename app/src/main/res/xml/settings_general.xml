@@ -55,6 +55,35 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="Gezgin Multimedia • Araç ve ses">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="driving_mode_enabled"
+            android:title="Sürüş modu"
+            android:summary="Araçta yalnızca güvenli ses ve medya kontrollerini kullan." />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:dependency="driving_mode_enabled"
+            android:key="driving_mode_auto_start"
+            android:title="Android Auto bağlanınca otomatik etkinleştir"
+            android:summary="Sürüş modu açıkken araç bağlantısında tercihi uygula." />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="visual_effects_enabled"
+            android:title="Görsel animasyonlar"
+            android:summary="Hafif arayüz geçişlerini ve görsel efektleri aç." />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="ui_sound_effects_enabled"
+            android:title="Arayüz ses efektleri"
+            android:summary="Menü ve dokunma ses efektlerini aç." />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="gezgin_equalizer_enabled"
+            android:title="Ses ekolayzeri"
+            android:summary="Desteklenen cihazlarda oynatıcı ses efektini etkinleştir." />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/pref_category_bypass">
 
         <Preference
