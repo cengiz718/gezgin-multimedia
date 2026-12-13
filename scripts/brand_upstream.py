@@ -44,6 +44,7 @@ new1 = """val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
             RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
             RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"),
+            RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
             RepositoryData("TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"),
             RepositoryData("WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json")
         )"""
@@ -54,6 +55,7 @@ new2 = """private fun repos() = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
         RepositoryData("BigBullApp", "https://repo.bigbullapp.com/repo.json"),
         RepositoryData("WioSpor", "https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json"),
         RepositoryData("MRC", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json")
+        RepositoryData("WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"),
     )"""
 if data.count(old1) != 1 or data.count(old2) != 1:
     raise SystemExit("Repository integration anchor mismatch; source may have changed")
