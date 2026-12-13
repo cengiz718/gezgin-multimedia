@@ -162,6 +162,52 @@ class MediaCenterFragment : Fragment() {
             textSize = 14f
             setPadding(0, 8, 0, 18)
         })
+        content.addView(TextView(context).apply {
+            text = "\nİSLAMİ YAŞAM • DİNİ YAYINLAR"
+            textSize = 19f
+        })
+        val islamicSources = listOf(
+            "Diyanet • Kur'an-ı Kerim ve mealler" to "https://kuran.diyanet.gov.tr/",
+            "Diyanet • Hadislerle İslam" to "https://hadislerleislam.diyanet.gov.tr/",
+            "Diyanet TV • canlı ve arşiv yayınları" to "https://www.diyanet.tv/",
+            "Diyanet Radyo" to "https://radyo.diyanet.gov.tr/",
+            "TRT Diyanet Çocuk" to "https://www.trtcocuk.net.tr/",
+            "Kur'an Radio • canlı tilavet" to "https://www.youtube.com/results?search_query=Kuran+tilaveti+canli",
+            "İslami sohbet ve vaaz yayınları" to "https://www.youtube.com/results?search_query=islami+sohbet+vaaz",
+            "Siyer ve peygamber kıssaları" to "https://www.youtube.com/results?search_query=siyer+peygamber+kıssaları",
+            "İlahiler ve ezgiler" to "https://www.youtube.com/results?search_query=ilahiler",
+            "Namaz vakitleri • Adıyaman" to "https://www.diyanet.gov.tr/tr-TR/ namaz-vakitleri",
+            "Hicri takvim ve dini günler" to "https://www.diyanet.gov.tr/"
+        )
+        islamicSources.forEach { (label, url) -> content.addView(button(label) { openPlatform(url.trim()) }) }
+        content.addView(TextView(context).apply {
+            text = "Kur'an, meal, tefsir, hadis, ilmihal, siyer, sahabe hayatı, çocuklara dini eğitim, ilahi, sohbet ve canlı dini yayınlar bu bölümde toplanır. Yayınlar ilgili kurumların resmî sayfalarından açılır."
+            textSize = 12f
+            setPadding(0, 4, 0, 12)
+        })
+
+        content.addView(TextView(context).apply {
+            text = "GÜNCEL BİLGİLER • HABER • HAVA • PİYASA"
+            textSize = 19f
+        })
+        val infoSources = listOf(
+            "TRT Haber • son dakika haber akışı" to "https://www.trthaber.com/sondakika_articles.rss",
+            "TRT Haber • ekonomi haberleri" to "https://www.trthaber.com/ekonomi_articles.rss",
+            "TRT Haber • dünya haberleri" to "https://www.trthaber.com/dunya_articles.rss",
+            "NTV • haber akışı" to "https://www.ntv.com.tr/son-dakika.rss",
+            "CNN Türk • haber akışı" to "https://www.cnnturk.com/feed/rss/all/news",
+            "Hava durumu • Adıyaman" to "https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=ADIYAMAN",
+            "Hava durumu • Open-Meteo harita ve tahmin" to "https://open-meteo.com/",
+            "Döviz kurları • güncel referans verileri" to "https://frankfurter.dev/tr/",
+            "Altın fiyatları • canlı piyasa ekranı" to "https://www.haremaltin.com/",
+            "Namaz vakitleri • Diyanet" to "https://namazvakitleri.diyanet.gov.tr/"
+        )
+        infoSources.forEach { (label, url) -> content.addView(button(label) { openPlatform(url) }) }
+        content.addView(TextView(context).apply {
+            text = "Bilgi notu: Döviz referans kurları merkez bankası kaynaklarının yayımladığı verilere dayanır; anlık banka alış-satış fiyatı değildir. Altın fiyatları piyasa ve kuyumcuya göre değişebilir. Hava tahmini ve namaz vakitleri için kaynak kurumun güncel verisi esas alınmalıdır."
+            textSize = 12f
+            setPadding(0, 4, 0, 16)
+        })
         return scroll
     }
 
