@@ -210,6 +210,47 @@ class ExtensionsFragment : BaseFragment<FragmentExtensionsBinding>(
             }
         }
 
+        binding.settingsToolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.auto_discover_repositories) {
+                val ctx = context ?: return@setOnMenuItemClickListener true
+                ioSafe {
+                    val existingUrls = extensionViewModel.repositories.value
+                        ?.map { it.url }?.toSet() ?: emptySet()
+                    val discovered = RepositoryManager.discoverRepositories()
+                        .filterNot { it.url in existingUrls }
+                    main {
+                        if (discovered.isEmpty()) {
+                            Toast.makeText(ctx, "Yeni ve çalışan repo bulunamadı.", Toast.LENGTH_LONG).show()
+                        } else {
+                            val labels = discovered.map { "${it.name} — ${it.url}" }.toTypedArray()
+                            val selected = BooleanArray(discovered.size) { true }
+                            AlertDialog.Builder(ctx)
+                                .setTitle("Bulunan çalışan depolar")
+                                .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                                    selected[which] = checked
+                                }
+                                .setPositiveButton("Seçilenleri ekle") { _, _ ->
+                                    val chosen = discovered.filterIndexed { index, _ -> selected[index] }
+                                    ioSafe {
+                                        chosen.forEach { RepositoryManager.addRepository(it) }
+                                        extensionViewModel.loadStats()
+                                        extensionViewModel.loadRepositories()
+                                        main {
+                                            Toast.makeText(ctx, "${chosen.size} repo eklendi.", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                                .setNegativeButton("İptal", null)
+                                .show()
+                        }
+                    }
+                }
+                true
+            } else {
+                false
+            }
+        }
+
         binding.settingsToolbar.apply {
             val searchItem = menu?.findItem(R.id.search_button)
             val searchView = searchItem?.actionView as? SearchView
