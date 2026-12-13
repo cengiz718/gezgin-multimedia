@@ -4,6 +4,7 @@ package com.lagradost.cloudstream3.ui.player
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.media.audiofx.Equalizer
 import android.content.DialogInterface
 import android.graphics.Bitmap
 import android.net.Uri
@@ -138,6 +139,7 @@ class CS3IPlayer : IPlayer {
     private var playerListener: Player.Listener? = null
     private var isPlaying = false
     private var exoPlayer: ExoPlayer? = null
+    private var systemEqualizer: Equalizer? = null
         set(value) {
             // If the old value is not null then the player has not been properly released.
             debugAssert(
@@ -588,8 +590,36 @@ class CS3IPlayer : IPlayer {
         }
     }
 
+    /**
+     * Attach Android's platform Equalizer to this ExoPlayer audio session.
+     * Availability and supported bands depend on the device audio HAL.
+     */
+    private fun applySystemEqualizer(context: Context, audioSessionId: Int) {
+        try {
+            val enabled = PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("gezgin_equalizer_enabled", false)
+            if (!enabled || audioSessionId <= 0) return
+            systemEqualizer?.release()
+            systemEqualizer = Equalizer(0, audioSessionId).apply {
+                enabled = true
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Platform equalizer is unavailable on this device", t)
+            try {
+                systemEqualizer?.release()
+            } catch (_: Throwable) {
+            }
+            systemEqualizer = null
+        }
+    }
+
     private fun releasePlayer(saveTime: Boolean = true) {
         Log.i(TAG, "releasePlayer")
+        try {
+            systemEqualizer?.release()
+        } catch (_: Throwable) {
+        }
+        systemEqualizer = null
         eventLooperIndex += 1
         if (saveTime)
             updatedTime()
@@ -1362,6 +1392,7 @@ class CS3IPlayer : IPlayer {
             }
         }
         return exoPlayerBuilder.build().apply {
+            applySystemEqualizer(context, audioSessionId)
             setPlayWhenReady(playWhenReady)
             seekTo(currentWindow, playbackPosition)
             // Merge video, subtitles and external audio tracks
