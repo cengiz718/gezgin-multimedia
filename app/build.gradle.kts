@@ -96,14 +96,14 @@ android {
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
             }
         }
-        if (System.getenv("CLOUDX_KEY_ALIAS") != null) {
+        if (System.getenv("GEZGIN_KEY_ALIAS") != null) {
         create("stable") {
-        val keystorePath = System.getenv("CLOUDX_KEYSTORE_PATH")
+        val keystorePath = System.getenv("GEZGIN_KEYSTORE_PATH")
  
         storeFile = file(keystorePath)
-        storePassword = System.getenv("CLOUDX_KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("CLOUDX_KEY_ALIAS")
-        keyPassword = System.getenv("CLOUDX_KEY_PASSWORD")
+        storePassword = System.getenv("GEZGIN_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("GEZGIN_KEY_ALIAS")
+        keyPassword = System.getenv("GEZGIN_KEY_PASSWORD")
             }
         }
     }
