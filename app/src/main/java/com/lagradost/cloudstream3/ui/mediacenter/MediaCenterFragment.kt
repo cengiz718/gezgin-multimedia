@@ -287,6 +287,20 @@ class MediaCenterFragment : Fragment() {
             if (!(host.startsWith("https://") || host.startsWith("http://")) || user.isBlank() || pass.isBlank()) status.text = "Sunucu, kullanıcı adı ve şifre girin."
             else loadPlaylist(host + "/get.php?username=" + java.net.URLEncoder.encode(user, "UTF-8") + "&password=" + java.net.URLEncoder.encode(pass, "UTF-8") + "&type=m3u_plus&output=ts")
         })
+
+        content.addView(TextView(context).apply {
+            text = "HARİCİ KATALOG VE EKLENTİ KAYNAKLARI"
+            textSize = 19f
+            setPadding(0, 18, 0, 8)
+        })
+        content.addView(button("Nuvio eklenti manifestini aç") { openPlatform("https://repo.bigbullapp.com/nuvio/manifest.json") })
+        content.addView(button("BigBull canlı katalog manifestini aç") { openPlatform("https://katalog.bigbullapp.com/live/manifest.json") })
+        content.addView(button("BigBull rozet kataloğunu aç") { openPlatform("https://bigbullapp.github.io/badges/bigbull-badges.json") })
+        content.addView(TextView(context).apply {
+            text = "Bu adresler Nuvio / Stremio uyumlu manifest ve katalog kaynaklarıdır; CloudStream repo.json eklentisi değildir. Kaynakları ayrı tutuyoruz; bu sürümde doğrudan Nuvio eklenti çalıştırıcısı bulunduğu anlamına gelmez."
+            textSize = 12f
+            setPadding(0, 4, 0, 12)
+        })
         return scroll
     }
 
