@@ -361,6 +361,54 @@ class MediaCenterFragment : Fragment() {
             .show()
     }
 
+    private fun openOsmAnd(search: String? = null) {
+        val geoUri = if (search.isNullOrBlank()) Uri.parse("geo:0,0")
+            else Uri.parse("geo:0,0?q=" + Uri.encode(search))
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+                setPackage("net.osmand")
+            }
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            status.text = "OsmAnd yüklü değil; Google Play sayfası açılıyor."
+            runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=net.osmand")))
+            }.onFailure { status.text = "OsmAnd açılamadı." }
+        }
+    }
+
+    private fun openOsmAndSearch() {
+        val destination = EditText(requireContext()).apply {
+            hint = "Adres, şehir veya hedef"
+            setSingleLine(true)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("OsmAnd çevrimdışı navigasyon")
+            .setView(destination)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Navigasyonu aç") { _, _ ->
+                val query = destination.text?.toString()?.trim().orEmpty()
+                if (query.isNotBlank()) openOsmAnd(query) else openOsmAnd()
+            }
+            .show()
+    }
+
+    private fun showOsmAndOfflineInstructions() {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Ücretsiz OsmAnd çevrimdışı harita")
+            .setMessage(
+                "1. OsmAnd uygulamasını yükleyip açın.\\n" +
+                "2. Menü → Haritalar ve Kaynaklar → İndirilenler bölümüne girin.\\n" +
+                "3. Türkiye haritasını indirin. Ücretsiz sürümde bir bölge (Türkiye) içindeki haritalar indirilebilir.\\n" +
+                "4. İndirme tamamlanınca GPS ile internet olmadan adres arayıp araç rotası oluşturabilirsiniz.\\n\\n" +
+                "Harita güncellemelerini ve hedef aramasını önceden internet varken yapmanız önerilir. Canlı trafik internet gerektirir."
+            )
+            .setNegativeButton("Kapat", null)
+            .setPositiveButton("OsmAnd'i aç") { _, _ -> openOsmAnd() }
+            .show()
+    }
+
     private fun registerVehicleSensors() {
         val ctx = context ?: return
         sensorManager = ctx.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
@@ -463,8 +511,11 @@ class MediaCenterFragment : Fragment() {
         content.addView(button("Yandex çevrimdışı harita indir") { showYandexOfflineInstructions() })
         content.addView(button("Google Maps — yedek harita") { openGoogleMaps(null) })
         content.addView(button("Google çevrimdışı harita indir") { showGoogleOfflineInstructions() })
+        content.addView(button("OsmAnd — ücretsiz çevrimdışı navigasyon") { openOsmAnd() })
+        content.addView(button("OsmAnd — adres / hedef ara") { openOsmAndSearch() })
+        content.addView(button("OsmAnd — Türkiye haritasını indir") { showOsmAndOfflineInstructions() })
         content.addView(TextView(context).apply {
-            text = "Öncelikli harita Yandex'tir. Yandex açılamazsa Google Maps'i yedek olarak kullanın. Her iki uygulamada da çevrimdışı bölgeleri önceden indirmeniz gerekir."
+            text = "Öncelikli harita Yandex, yedek Google Maps'tir. OsmAnd ayrıca ücretsiz çevrimdışı navigasyon sunar; ücretsiz sürümde Türkiye tek bölge olarak indirilebilir. Haritaları yola çıkmadan önce indirin."
             textSize = 12f
             setPadding(0, 4, 0, 14)
         })
