@@ -1,0 +1,190 @@
+package com.lagradost.cloudstream3.ui.mediacenter
+
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class MediaChannel(
+    val name: String,
+    val url: String,
+    val group: String = "Genel",
+    val logo: String? = null,
+    val tvgId: String? = null
+)
+
+data class EpgProgramme(
+    val channelId: String,
+    val title: String,
+    val start: String,
+    val stop: String
+)
+
+/** M3U and XMLTV parsers kept separate from the existing CloudStream provider/plugin system. */
+object MediaCenterParser {
+    fun parseM3u(source: String): List<MediaChannel> {
+        val result = mutableListOf<MediaChannel>()
+        var name = ""
+        var group = "Genel"
+        var logo: String? = null
+        var id: String? = null
+        source.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.startsWith("#EXTINF", true)) {
+                name = line.substringAfterLast(',', "İsimsiz kanal").trim()
+                group = Regex("""group-title="([^"]*)"""").find(line)?.groupValues?.get(1) ?: "Genel"
+                logo = Regex("""tvg-logo="([^"]*)"""").find(line)?.groupValues?.get(1)
+                id = Regex("""tvg-id="([^"]*)"""").find(line)?.groupValues?.get(1)
+            } else if (line.isNotEmpty() && !line.startsWith("#") &&
+                (line.startsWith("http://") || line.startsWith("https://"))) {
+                result += MediaChannel(name.ifBlank { line }, line, group, logo, id)
+                name = ""; group = "Genel"; logo = null; id = null
+            }
+        }
+        return result
+    }
+
+    fun parseXmlTv(xml: String): List<EpgProgramme> {
+        val parser = XmlPullParserFactory.newInstance().newPullParser()
+        parser.setInput(xml.reader())
+        val items = mutableListOf<EpgProgramme>()
+        var channel = ""; var title = ""; var start = ""; var stop = ""
+        var inTitle = false
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "programme" -> {
+                        channel = parser.getAttributeValue(null, "channel") ?: ""
+                        start = parser.getAttributeValue(null, "start") ?: ""
+                        stop = parser.getAttributeValue(null, "stop") ?: ""
+                        title = ""
+                    }
+                    "title" -> inTitle = true
+                }
+                XmlPullParser.TEXT -> if (inTitle) title += parser.text
+                XmlPullParser.END_TAG -> when (parser.name) {
+                    "title" -> inTitle = false
+                    "programme" -> if (channel.isNotBlank() && title.isNotBlank()) {
+                        items += EpgProgramme(channel, title.trim(), start, stop)
+                    }
+                }
+            }
+            event = parser.next()
+        }
+        return items
+    }
+}
+
+class MediaCenterFragment : Fragment() {
+    private val prefs by lazy { requireContext().getSharedPreferences("gezgin_media_center", 0) }
+    private lateinit var content: LinearLayout
+    private lateinit var status: TextView
+    private var channels: List<MediaChannel> = emptyList()
+    private var programmes: List<EpgProgramme> = emptyList()
+
+    override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+        val context = requireContext()
+        val scroll = ScrollView(context)
+        content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 20, 20, 24)
+        }
+        scroll.addView(content)
+        content.addView(TextView(context).apply {
+            text = "GEZGIN MULTIMEDIA  •  MEDYA MERKEZİ"
+            textSize = 21f
+            setPadding(0, 8, 0, 18)
+        })
+        status = TextView(context).apply { text = "M3U kanal listesi ve XMLTV EPG bağlantısı ekleyin."; textSize = 14f }
+        content.addView(status)
+        val playlist = field("M3U / M3U8 oynatma listesi URL")
+        val epg = field("XMLTV EPG URL")
+        content.addView(button("Kanal listesini yükle") { loadPlaylist(playlist.text.toString()) })
+        content.addView(button("EPG program rehberini yükle") { loadEpg(epg.text.toString()) })
+        content.addView(button("Kayıtlı listeleri göster") { renderChannels() })
+        content.addView(TextView(context).apply {
+            text = "\nCANLI TV  •  KANAL KATALOĞU"
+            textSize = 18f
+        })
+        content.addView(TextView(context).apply {
+            text = "TRT 1  •  TRT Haber  •  TRT Spor  •  TRT Belgesel\nKanal D  •  Show TV  •  ATV  •  NOW  •  Star TV\nTV8  •  Habertürk  •  NTV  •  CNN Türk\n\nCANLI RADYO\nTRT FM  •  TRT Nağme  •  TRT Türkü  •  Radyo 1\nPowerTürk  •  Kral FM  •  Slow Türk  •  NTV Radyo\n\nPODCAST\nRSS podcast akışı desteği sonraki aşamada eklenecek."
+            textSize = 14f
+            setPadding(0, 8, 0, 18)
+        })
+        return scroll
+    }
+
+    private fun field(hintText: String) = EditText(requireContext()).apply {
+        hint = hintText
+        setSingleLine(true)
+        setText(prefs.getString(if (hintText.startsWith("M3U")) "m3u" else "epg", ""))
+        content.addView(this)
+    }
+
+    private fun button(label: String, action: () -> Unit) = Button(requireContext()).apply {
+        text = label
+        setOnClickListener { action() }
+    }
+
+    private fun loadPlaylist(raw: String) {
+        val url = raw.trim()
+        if (url.isBlank()) { status.text = "Önce M3U bağlantısı girin."; return }
+        status.text = "Kanal listesi yükleniyor…"
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { URL(url).readText() }
+            }.onSuccess { data ->
+                channels = MediaCenterParser.parseM3u(data)
+                prefs.edit().putString("m3u", url).apply()
+                status.text = "${channels.size} kanal bulundu."
+                renderChannels()
+            }.onFailure { status.text = "M3U yüklenemedi: ${it.message ?: "Bağlantı hatası"}" }
+        }
+    }
+
+    private fun loadEpg(raw: String) {
+        val url = raw.trim()
+        if (url.isBlank()) { status.text = "Önce XMLTV EPG bağlantısı girin."; return }
+        status.text = "EPG rehberi yükleniyor…"
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { MediaCenterParser.parseXmlTv(URL(url).readText()) }
+            }.onSuccess { data ->
+                programmes = data
+                prefs.edit().putString("epg", url).apply()
+                status.text = "${programmes.size} program kaydı yüklendi."
+                renderChannels()
+            }.onFailure { status.text = "EPG yüklenemedi: ${it.message ?: "XMLTV biçimi veya bağlantı hatası"}" }
+        }
+    }
+
+    private fun renderChannels() {
+        content.removeViews( content.indexOfChild(status) + 1, content.childCount - content.indexOfChild(status) - 1 )
+        status.text = "${channels.size} kanal • ${programmes.size} EPG kaydı"
+        channels.forEach { channel ->
+            val now = programmes.firstOrNull { it.channelId == channel.tvgId }
+            content.addView(TextView(requireContext()).apply {
+                text = "${channel.name}\n${channel.group}" +
+                    (now?.let { "\nŞimdi: ${it.title}  (${it.start} – ${it.stop})" } ?: "\nEPG programı bulunamadı")
+                textSize = 15f
+                setPadding(0, 10, 0, 10)
+            })
+        }
+    }
+}
