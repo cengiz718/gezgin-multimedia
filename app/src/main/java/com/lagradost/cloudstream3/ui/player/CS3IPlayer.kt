@@ -1111,6 +1111,22 @@ class CS3IPlayer : IPlayer {
         /** External audio tracks to merge with the video */
         audioSources: List<MediaSource> = emptyList()
     ): ExoPlayer {
+        val playerPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val lowRamMode = playerPreferences.getBoolean("gezgin_low_ram_mode", false)
+        val smartBuffering = playerPreferences.getBoolean("gezgin_buffering_enabled", true)
+        val lowRamTargetBytes = 32 * 1024 * 1024
+        val targetBufferBytes = when {
+            lowRamMode -> lowRamTargetBytes
+            cacheSize <= 0 -> DefaultLoadControl.DEFAULT_TARGET_BUFFER_BYTES
+            else -> minOf(cacheSize, Int.MAX_VALUE.toLong()).toInt()
+        }
+        val maximumBufferMs = when {
+            !smartBuffering -> 10_000
+            lowRamMode -> minOf(videoBufferMs.takeIf { it > 0 }?.toInt() ?: 30_000, 30_000)
+            videoBufferMs <= 0 -> DefaultLoadControl.DEFAULT_MAX_BUFFER_MS
+            else -> videoBufferMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+
         val exoPlayerBuilder =
             ExoPlayer.Builder(context)
                 .setMediaSourceFactory(
@@ -1255,26 +1271,28 @@ class CS3IPlayer : IPlayer {
                 .setSeekParameters(SeekParameters(toleranceBeforeUs, toleranceAfterUs))
                 .setLoadControl(
                     DefaultLoadControl.Builder()
-                        .setTargetBufferBytes(
-                            if (cacheSize <= 0) {
-                                DefaultLoadControl.DEFAULT_TARGET_BUFFER_BYTES
-                            } else {
-                                if (cacheSize > Int.MAX_VALUE) Int.MAX_VALUE else cacheSize.toInt()
-                            }
-                        )
+                        .setTargetBufferBytes(targetBufferBytes)
                         .setBackBuffer(
-                            30000,
-                            true
+                            if (lowRamMode) 0 else 30_000,
+                            !lowRamMode
                         )
                         .setBufferDurationsMs(
-                            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-                            if (videoBufferMs <= 0) {
-                                DefaultLoadControl.DEFAULT_MAX_BUFFER_MS
-                            } else {
-                                videoBufferMs.toInt()
+                            when {
+                                !smartBuffering -> 5_000
+                                lowRamMode -> 10_000
+                                else -> DefaultLoadControl.DEFAULT_MIN_BUFFER_MS
                             },
-                            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
+                            maximumBufferMs,
+                            when {
+                                !smartBuffering -> 1_000
+                                lowRamMode -> 1_500
+                                else -> DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS
+                            },
+                            when {
+                                !smartBuffering -> 2_000
+                                lowRamMode -> 3_000
+                                else -> DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
+                            }
                         ).build()
                 )
 
