@@ -1,13 +1,8 @@
 package com.lagradost.cloudstream3.ui.settings
 
-import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.widget.Toast
 import android.text.format.Formatter.formatShortFileSize
 import android.view.View
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.R
@@ -46,31 +41,6 @@ class SettingsPlayer : BasePreferenceFragmentCompat() {
         hideKeyboard()
         setPreferencesFromResource(R.xml.settings_player, rootKey)
         val settingsManager = PreferenceManager.getDefaultSharedPreferences(requireContext())
-
-        getPref(R.string.gezgin_dns_key)?.setOnPreferenceClickListener {
-            AlertDialog.Builder(requireContext())
-                .setTitle(R.string.gezgin_dns_dialog_title)
-                .setMessage(R.string.gezgin_dns_dialog_message)
-                .setNegativeButton(R.string.gezgin_close, null)
-                .setPositiveButton(R.string.gezgin_dns_open) { _, _ ->
-                    val dnsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        Intent(Settings.ACTION_PRIVATE_DNS_SETTINGS)
-                    } else {
-                        Intent(Settings.ACTION_WIRELESS_SETTINGS)
-                    }
-                    try {
-                        startActivity(dnsIntent)
-                    } catch (_: Exception) {
-                        Toast.makeText(
-                            requireContext(),
-                            "Bu cihazda özel DNS ayarları açılamadı.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-                .show()
-            true
-        }
 
         //Hide specific prefs on TV/EMULATOR
         hidePrefs(
