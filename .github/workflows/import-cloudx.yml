@@ -35,14 +35,14 @@ jobs:
         with:
           repository: Radhe-9126/CloudX
           ref: master
-          path: /tmp/cloudx-source
+          path: cloudx-source
 
       - name: Copy upstream source into this repository
         run: |
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name scripts -exec rm -rf {} +
           find .github -mindepth 1 -maxdepth 1 ! -name workflows -exec rm -rf {} +
           find scripts -mindepth 1 -maxdepth 1 ! -name brand_upstream.py -exec rm -rf {} +
-          rsync -a /tmp/cloudx-source/ ./
+          rsync -a --exclude='.git/' cloudx-source/ ./
           mkdir -p .github/workflows scripts
           cp -a /tmp/gezgin-workflows/. .github/workflows/
           cp /tmp/gezgin-scripts/brand_upstream.py scripts/brand_upstream.py
