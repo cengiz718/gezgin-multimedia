@@ -6,11 +6,16 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.Gravity
+import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import android.net.Uri
@@ -177,6 +182,25 @@ class MediaCenterFragment : Fragment() {
     private var channels: List<MediaChannel> = emptyList()
     private var programmes: List<EpgProgramme> = emptyList()
     private var locationManager: LocationManager? = null
+    private var sensorManager: SensorManager? = null
+    private var ambientSensor: Sensor? = null
+    private var ambientTemperatureText: TextView? = null
+    private var compassText: TextView? = null
+    private var lastAzimuth = 0f
+    private val vehicleSensors = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            when (event.sensor.type) {
+                Sensor.TYPE_AMBIENT_TEMPERATURE -> {
+                    ambientTemperatureText?.text = String.format(Locale("tr", "TR"), "Telefon çevre sensörü: %.1f °C", event.values[0])
+                }
+                Sensor.TYPE_ORIENTATION -> {
+                    lastAzimuth = (event.values[0] + 360f) % 360f
+                    compassText?.text = String.format(Locale("tr", "TR"), "Pusula: %.0f°", lastAzimuth)
+                }
+            }
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
     private var speedListener: LocationListener? = null
     private var tripStartedAt = 0L
     private var tripDistanceMeters = 0.0
@@ -254,12 +278,59 @@ class MediaCenterFragment : Fragment() {
         tripStatsView?.text = "Ortalama: -- km/sa   •   En yüksek: 0 km/sa\nMesafe: 0,00 km   •   Süre: 00:00"
     }
 
+    private fun openOfflineNavigation() {
+        val destination = EditText(requireContext()).apply {
+            hint = "Varış noktası / adres"
+            setSingleLine(true)
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Navigasyon")
+            .setMessage("Çevrimdışı haritası indirilmiş bir navigasyon uygulaması seçin.")
+            .setView(destination)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Yol tarifi") { _, _ ->
+                val query = destination.text?.toString()?.trim().orEmpty()
+                if (query.isNotBlank()) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(query)))
+                    try {
+                        startActivity(Intent.createChooser(intent, "Navigasyon uygulaması"))
+                    } catch (_: ActivityNotFoundException) {
+                        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query)))
+                        runCatching { startActivity(Intent.createChooser(geo, "Harita uygulaması")) }
+                            .onFailure { status.text = "Uyumlu navigasyon uygulaması bulunamadı." }
+                    }
+                }
+            }.create()
+        dialog.show()
+    }
+
+    private fun registerVehicleSensors() {
+        val ctx = context ?: return
+        sensorManager = ctx.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+        ambientSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_AMBIENT_TEMPERATURE)
+        if (ambientSensor == null) {
+            ambientTemperatureText?.text = "Telefon sıcaklık sensörü bu cihazda bulunmuyor."
+        } else {
+            sensorManager?.registerListener(vehicleSensors, ambientSensor, SensorManager.SENSOR_DELAY_NORMAL)
+        }
+        @Suppress("DEPRECATION")
+        val orientation = sensorManager?.getDefaultSensor(Sensor.TYPE_ORIENTATION)
+        if (orientation != null) sensorManager?.registerListener(vehicleSensors, orientation, SensorManager.SENSOR_DELAY_UI)
+        else compassText?.text = "Pusula sensörü bulunmuyor."
+    }
+
+    private fun unregisterVehicleSensors() {
+        sensorManager?.unregisterListener(vehicleSensors)
+    }
+
     override fun onStop() {
         stopGpsSpeedometer()
+        unregisterVehicleSensors()
         super.onStop()
     }
     override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         val context = requireContext()
+        registerVehicleSensors()
         val scroll = ScrollView(context)
         content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -301,6 +372,29 @@ class MediaCenterFragment : Fragment() {
         content.addView(button("Yolculuk verilerini sıfırla") { resetTripStats() })
         content.addView(TextView(context).apply {
             text = "Hız, telefon GPS verisinden tahmin edilir; tünel ve zayıf sinyalde doğruluk düşebilir. Araç göstergesi veya OBD-II ölçümü değildir. Telefonu sürüş sırasında elle kullanmayın."
+            textSize = 12f
+            setPadding(0, 4, 0, 14)
+        })
+        content.addView(TextView(context).apply {
+            text = "ARAÇ DURUMU VE SENSÖRLER"
+            textSize = 18f
+            setPadding(0, 16, 0, 6)
+        })
+        ambientTemperatureText = TextView(context).apply {
+            text = "Telefon sıcaklık sensörü aranıyor…"
+            textSize = 15f
+        }
+        content.addView(ambientTemperatureText)
+        compassText = TextView(context).apply { text = "Pusula: --°"; textSize = 15f }
+        content.addView(compassText)
+        content.addView(TextView(context).apply {
+            text = "Kabin ve dış ortam sıcaklığı için araçtan veri gerekir. Telefon sıcaklık sensörü varsa yalnızca telefonun bulunduğu çevreyi ölçer."
+            textSize = 12f
+            setPadding(0, 4, 0, 8)
+        })
+        content.addView(button("Çevrimdışı navigasyon aç") { openOfflineNavigation() })
+        content.addView(TextView(context).apply {
+            text = "Navigasyon uygulamasında Adıyaman dâhil istediğiniz bölgenin çevrimdışı haritasını önceden indirin. Harita uygulaması desteklemiyorsa internet gerekebilir."
             textSize = 12f
             setPadding(0, 4, 0, 14)
         })
