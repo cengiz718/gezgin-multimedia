@@ -11,6 +11,8 @@ GitHub Actions builds the `prereleaseDebug` APK. The workflow applies the Gezgin
 - BigBullApp CloudStream repository: https://repo.bigbullapp.com/repo.json
 - WioSpor sports extensions: https://raw.githubusercontent.com/Wiojelt/WioSpor/main/repo.json
 - MRC extensions: https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json
+- TurkSinema: https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json
+- WioSinema: https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json
 
 These three CloudStream-compatible repositories are added as built-in sources in the Extensions screen. Existing user-added repositories and the app's existing library/bookmark features are preserved. ## Nuvio-only manifests
 
