@@ -396,7 +396,20 @@ class MediaCenterFragment : Fragment() {
                 text = "${channel.name}\n${channel.group}" +
                     (now?.let { "\nŞimdi: ${it.title}  (${it.start} – ${it.stop})" } ?: "\nEPG programı bulunamadı")
                 textSize = 15f
-                setPadding(0, 10, 0, 10)
+                setPadding(12, 14, 12, 14)
+                isFocusable = true
+                isClickable = true
+                setOnClickListener {
+                    runCatching {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(channel.url), "video/*")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(Intent.createChooser(intent, "Kanalı oynat"))
+                    }.onFailure {
+                        status.text = "Bu yayın açılamadı: " + (it.message ?: "oynatıcı bulunamadı")
+                    }
+                }
             })
         }
     }
