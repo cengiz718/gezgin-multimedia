@@ -45,7 +45,7 @@ import com.lagradost.cloudstream3.ui.player.ExtractorLinkGenerator
 import com.lagradost.cloudstream3.ui.player.GeneratorPlayer
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
-import com.lagradost.cloudstream3.utils.navigate
+import com.lagradost.cloudstream3.utils.UIHelper.navigate
 
 data class MediaChannel(
     val name: String,
