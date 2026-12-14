@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="gezgin_remote_catalog" type="id" />
+    <item name="gezgin_driving_dashboard" type="id" />
+    <item name="gezgin_prayer_times" type="id" />
 </resources>
