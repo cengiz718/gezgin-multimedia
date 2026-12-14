@@ -1433,7 +1433,7 @@ class CS3IPlayer : IPlayer {
         mediaSlices: List<MediaItemSlice>,
         subSources: List<SingleSampleMediaSource>,
         audioSources: List<MediaSource> = emptyList(),
-        onlineSource: HttpDataSource.Factory? = null,
+        onlineSource: DataSource.Factory? = null,
     ) {
         Log.i(TAG, "loadExo")
         val settingsManager = PreferenceManager.getDefaultSharedPreferences(context)
