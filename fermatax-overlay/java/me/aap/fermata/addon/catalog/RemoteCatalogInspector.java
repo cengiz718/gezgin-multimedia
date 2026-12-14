@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 public final class RemoteCatalogInspector {
     public enum Kind {
         STREMIO_COMPATIBLE_MANIFEST,
+        CLOUDSTREAM_PLUGIN_REPOSITORY,
         BADGE_CATALOG,
         GENERIC_JSON_CATALOG,
         UNKNOWN
@@ -39,11 +40,12 @@ public final class RemoteCatalogInspector {
         public final String version;
         public final List<String> resources;
         public final List<String> types;
+        public final List<String> pluginLists;
         public final List<String> topLevelKeys;
 
         private Result(String sourceUrl, Kind kind, String name, String description,
                        String version, List<String> resources, List<String> types,
-                       List<String> topLevelKeys) {
+                       List<String> pluginLists, List<String> topLevelKeys) {
             this.sourceUrl = sourceUrl;
             this.kind = kind;
             this.name = name;
@@ -51,6 +53,7 @@ public final class RemoteCatalogInspector {
             this.version = version;
             this.resources = Collections.unmodifiableList(resources);
             this.types = Collections.unmodifiableList(types);
+            this.pluginLists = Collections.unmodifiableList(pluginLists);
             this.topLevelKeys = Collections.unmodifiableList(topLevelKeys);
         }
     }
@@ -109,11 +112,14 @@ public final class RemoteCatalogInspector {
 
             List<String> resources = strings(json.optJSONArray("resources"));
             List<String> types = strings(json.optJSONArray("types"));
+            List<String> pluginLists = strings(json.optJSONArray("pluginLists"));
             boolean stremio = !resources.isEmpty() && !types.isEmpty()
                     && json.has("id") && json.has("version");
+            boolean cloudStream = json.optInt("manifestVersion", 0) == 1 && !pluginLists.isEmpty();
             boolean badges = json.has("badges") || json.has("badge") || json.has("badgeSets");
 
             Kind kind = stremio ? Kind.STREMIO_COMPATIBLE_MANIFEST
+                    : cloudStream ? Kind.CLOUDSTREAM_PLUGIN_REPOSITORY
                     : badges ? Kind.BADGE_CATALOG
                     : keys.isEmpty() ? Kind.UNKNOWN : Kind.GENERIC_JSON_CATALOG;
 
@@ -121,7 +127,7 @@ public final class RemoteCatalogInspector {
                     json.optString("name", json.optString("id", "")),
                     json.optString("description", ""),
                     json.optString("version", ""),
-                    resources, types, keys);
+                    resources, types, pluginLists, keys);
         } finally {
             connection.disconnect();
         }
