@@ -192,6 +192,9 @@ class MediaCenterFragment : Fragment() {
     private val playlistFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) loadPlaylistFile(uri)
     }
+    private val localMediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) openLocalMedia(uri)
+    }
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
     private lateinit var channelContainer: LinearLayout
@@ -592,6 +595,19 @@ class MediaCenterFragment : Fragment() {
         })
         content.addView(button("EPG program rehberini yükle") { loadEpg(epg.text.toString()) })
         content.addView(button("Kayıtlı listeleri göster") { renderChannels() })
+        content.addView(TextView(context).apply {
+            text = "TELEFON / TABLET / USB • YEREL MEDYA"
+            textSize = 18f
+            setPadding(0, 18, 0, 6)
+        })
+        content.addView(button("Cihazdan video veya ses dosyası aç") {
+            localMediaPicker.launch(arrayOf("video/*", "audio/*"))
+        })
+        content.addView(TextView(context).apply {
+            text = "Dosya seçici Android'in güvenli belge erişimini kullanır. Uygulama tüm depolama alanını taramaz; seçtiğiniz dosyayı dahili oynatıcıda açar."
+            textSize = 12f
+            setPadding(0, 2, 0, 10)
+        })
         content.addView(TextView(context).apply {
             text = "\nCANLI TV  •  KANAL KATALOĞU"
             textSize = 18f
@@ -1072,6 +1088,25 @@ class MediaCenterFragment : Fragment() {
                 renderChannels()
             }.onFailure { status.text = "M3U yüklenemedi: ${it.message ?: "Bağlantı hatası"}" }
         }
+    }
+
+    private fun openLocalMedia(uri: Uri) {
+        runCatching {
+            requireContext().contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        val resolver = requireContext().contentResolver
+        val mime = resolver.getType(uri).orEmpty()
+        val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+            ?.takeIf { it.isNotBlank() } ?: "Cihaz medyası"
+        if (!mime.startsWith("video/") && !mime.startsWith("audio/")) {
+            status.text = "Seçilen dosya video veya ses dosyası değil: ${mime.ifBlank { "bilinmeyen tür" }}"
+            return
+        }
+        playInApp(name, uri.toString())
+        status.text = "Yerel medya dahili oynatıcıda açılıyor: $name"
     }
 
     private fun loadPlaylistFile(uri: Uri) {
