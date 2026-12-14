@@ -1,6 +1,8 @@
 package me.aap.fermata.addon.catalog;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
@@ -172,11 +174,18 @@ public final class RemoteCatalogDialog {
     private static void showSourceActions(Context context, MainActivityDelegate activity,
                                           RemoteCatalogStore.Source source) {
         boolean cloudStream = RemoteCatalogInspector.Kind.CLOUDSTREAM_PLUGIN_REPOSITORY.name().equals(source.kind);
+        boolean nuvio = RemoteCatalogInspector.Kind.NUVIO_PLUGIN_REPOSITORY.name().equals(source.kind);
+        boolean badges = RemoteCatalogInspector.Kind.BADGE_CATALOG.name().equals(source.kind);
         boolean stremio = RemoteCatalogInspector.Kind.STREMIO_COMPATIBLE_MANIFEST.name().equals(source.kind);
+        boolean browsable = stremio || cloudStream || nuvio || badges;
         CharSequence[] actions = stremio
                 ? new CharSequence[]{"Kataloğu görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
                 : cloudStream
                 ? new CharSequence[]{"Eklentileri görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
+                : nuvio
+                ? new CharSequence[]{"Nuvio eklentilerini görüntüle", "Nuvio'da aç / kur", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
+                : badges
+                ? new CharSequence[]{"Rozetleri önizle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
                 : new CharSequence[]{source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"};
         new AlertDialog.Builder(context).setTitle(source.name)
                 .setMessage(source.url + "\nTür: " + source.kind)
@@ -189,7 +198,19 @@ public final class RemoteCatalogDialog {
                         loadPlugins(context, source);
                         return;
                     }
-                    int action = (cloudStream || stremio) ? which - 1 : which;
+                    if (nuvio && which == 0) {
+                        loadNuvioPlugins(context, source);
+                        return;
+                    }
+                    if (nuvio && which == 1) {
+                        openNuvioManifest(context, source.url);
+                        return;
+                    }
+                    if (badges && which == 0) {
+                        loadBadgePreview(context, source);
+                        return;
+                    }
+                    int action = browsable ? which - (nuvio ? 2 : 1) : which;
                     if (action == 0) {
                         try {
                             new RemoteCatalogStore(context).setEnabled(source.id, !source.enabled);
@@ -287,7 +308,8 @@ public final class RemoteCatalogDialog {
         EXECUTOR.execute(() -> {
             try {
                 List<StremioCatalogClient.Stream> streams = StremioCatalogClient.streams(source.url, meta);
-                MAIN.post(() -> showStremioStreams(context, activity, meta, streams));
+                List<BigBullBadgeCatalog.Badge> badges = activeBadges(context);
+                MAIN.post(() -> showStremioStreams(context, activity, meta, streams, badges));
             } catch (IOException | JSONException ex) {
                 String message = ex.getMessage() == null ? "Yayınlar alınamadı." : ex.getMessage();
                 MAIN.post(() -> showError(context, message));
@@ -297,7 +319,8 @@ public final class RemoteCatalogDialog {
 
     private static void showStremioStreams(Context context, MainActivityDelegate activity,
                                            StremioCatalogClient.Meta meta,
-                                           List<StremioCatalogClient.Stream> streams) {
+                                           List<StremioCatalogClient.Stream> streams,
+                                           List<BigBullBadgeCatalog.Badge> badges) {
         if (streams.isEmpty()) {
             showError(context, "Bu içerik için doğrudan HTTP(S) yayın bulunamadı. Torrent ve harici bağlantılar oynatıcıya aktarılmaz.");
             return;
@@ -307,6 +330,7 @@ public final class RemoteCatalogDialog {
             StremioCatalogClient.Stream stream = streams.get(i);
             String label = stream.displayName();
             if (!stream.description.isEmpty()) label += " · " + stream.description;
+            label += badgeSuffix(badges, label);
             labels[i] = label;
         }
         new AlertDialog.Builder(context).setTitle(meta.name + " · Yayın seç")
@@ -323,6 +347,7 @@ public final class RemoteCatalogDialog {
         Toast.makeText(context, "Katalog yayınları topluca alınıyor…", Toast.LENGTH_LONG).show();
         EXECUTOR.execute(() -> {
             final int maxItems = Math.min(metas.size(), 300);
+            final List<BigBullBadgeCatalog.Badge> badges = activeBadges(context);
             ExecutorService workers = Executors.newFixedThreadPool(8);
             List<Future<String>> jobs = new ArrayList<>();
             try {
@@ -436,6 +461,112 @@ public final class RemoteCatalogDialog {
     private static String safeM3uText(String value) {
         if (value == null) return "Gezgin yayın";
         return value.replace("\r", " ").replace("\n", " ").replace(",", " ").trim();
+    }
+
+    private static void loadNuvioPlugins(Context context, RemoteCatalogStore.Source source) {
+        Toast.makeText(context, "Nuvio eklentileri yükleniyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                NuvioPluginCatalog.Repository repository = NuvioPluginCatalog.load(source.url);
+                MAIN.post(() -> showNuvioPlugins(context, source, repository));
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "Nuvio eklentileri okunamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static void showNuvioPlugins(Context context, RemoteCatalogStore.Source source,
+                                         NuvioPluginCatalog.Repository repository) {
+        if (repository.plugins.isEmpty()) {
+            showError(context, "Nuvio manifest içinde eklenti bulunamadı.");
+            return;
+        }
+        CharSequence[] labels = new CharSequence[repository.plugins.size()];
+        for (int i = 0; i < repository.plugins.size(); i++) {
+            NuvioPluginCatalog.Plugin plugin = repository.plugins.get(i);
+            labels[i] = plugin.name + " · v" + plugin.version
+                    + (plugin.enabled ? "" : " · devre dışı");
+        }
+        new AlertDialog.Builder(context)
+                .setTitle(repository.name + " · " + repository.plugins.size() + " eklenti")
+                .setMessage(repository.description + "\nDepo sürümü: " + repository.version
+                        + "\nYazar: " + repository.author)
+                .setItems(labels, (dialog, which) ->
+                        showNuvioPluginDetails(context, source, repository.plugins.get(which)))
+                .setNeutralButton("Nuvio'da aç / kur", (dialog, which) -> openNuvioManifest(context, source.url))
+                .setNegativeButton("Kapat", null).show();
+    }
+
+    private static void showNuvioPluginDetails(Context context, RemoteCatalogStore.Source source,
+                                               NuvioPluginCatalog.Plugin plugin) {
+        String details = plugin.name
+                + (plugin.description.isEmpty() ? "" : "\n\n" + plugin.description)
+                + "\n\nSürüm: " + plugin.version
+                + "\nYazar: " + plugin.author
+                + "\nTürler: " + join(plugin.types)
+                + "\nFormatlar: " + join(plugin.formats)
+                + "\nDiller: " + join(plugin.languages)
+                + "\nDosya: " + plugin.filename
+                + "\n\nEklenti manifesti tanındı. FermataX bu Nuvio JavaScript sağlayıcısını yerel olarak çalıştırmaz; Nuvio uygulamasına aktarabilirsiniz.";
+        new AlertDialog.Builder(context).setTitle(plugin.name).setMessage(details)
+                .setPositiveButton("Nuvio'da aç / kur", (dialog, which) -> openNuvioManifest(context, source.url))
+                .setNegativeButton("Kapat", null).show();
+    }
+
+    private static void openNuvioManifest(Context context, String url) {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ex) {
+            showError(context, "Manifest açılamadı. Nuvio içinde Eklentiler > Depo Ekle bölümüne bu adresi yapıştırın:\\n" + url);
+        }
+    }
+
+    private static void loadBadgePreview(Context context, RemoteCatalogStore.Source source) {
+        Toast.makeText(context, "Rozet kuralları yükleniyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                List<BigBullBadgeCatalog.Badge> badges = BigBullBadgeCatalog.load(source.url);
+                MAIN.post(() -> {
+                    StringBuilder preview = new StringBuilder();
+                    int limit = Math.min(24, badges.size());
+                    for (int i = 0; i < limit; i++) {
+                        BigBullBadgeCatalog.Badge badge = badges.get(i);
+                        preview.append("• ").append(badge.name).append("\\n");
+                    }
+                    new AlertDialog.Builder(context).setTitle("BigBull rozet paketi")
+                            .setMessage("Yüklenen kural: " + badges.size()
+                                    + "\\nİlk rozetler:\\n" + preview
+                                    + "\\nRozetler yayın adları ve açıklamalarındaki teknik etiketlerle eşleştirilir.")
+                            .setPositiveButton(android.R.string.ok, null).show();
+                });
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "Rozetler okunamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static List<BigBullBadgeCatalog.Badge> activeBadges(Context context) {
+        for (RemoteCatalogStore.Source source : new RemoteCatalogStore(context).list()) {
+            if (source.enabled && RemoteCatalogInspector.Kind.BADGE_CATALOG.name().equals(source.kind)) {
+                try { return BigBullBadgeCatalog.load(source.url); }
+                catch (IOException | JSONException ignored) { return java.util.Collections.emptyList(); }
+            }
+        }
+        return java.util.Collections.emptyList();
+    }
+
+    private static String badgeSuffix(List<BigBullBadgeCatalog.Badge> badges, String text) {
+        List<BigBullBadgeCatalog.Badge> matches = BigBullBadgeCatalog.match(badges, text);
+        if (matches.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        for (BigBullBadgeCatalog.Badge badge : matches) {
+            if (out.length() > 0) out.append(" · ");
+            out.append("[").append(safeM3uText(badge.name)).append("]");
+            if (out.length() > 160) break;
+        }
+        return out.toString();
     }
 
     private static void loadPlugins(Context context, RemoteCatalogStore.Source source) {
