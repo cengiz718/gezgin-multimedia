@@ -613,7 +613,10 @@ class MediaCenterFragment : Fragment() {
         content.addView(button("Cihazdan video veya ses dosyası aç") {
             localMediaPicker.launch(arrayOf("video/*", "audio/*"))
         })
-        val networkFiles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val networkFiles = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "network_media_list"
+        }
         content.addView(button("Ağ / USB klasörü seç (SMB-WebDAV sağlayıcısı desteklenirse)") {
             networkTreePicker.launch(null)
         })
