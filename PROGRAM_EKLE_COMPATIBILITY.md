@@ -20,7 +20,7 @@ FermataX does not use this binary contract. It has a static app-module/add-on re
 - The FermataX base is maintained separately on `fermatax-base`.
 - FermataX already has native M3U/M3U8, Xtream, and Stalker source flows in its TV module, plus separate podcast and audiobook add-ons.
 - The current TV source flow can accept a playlist location through its M3U source form; this is not yet a unified repository catalog and does not make CloudStream extensions compatible.
-- No claim is made that the user's Nuvio, live-catalog, or badge JSON URLs have been integrated.
+- The FermataX overlay now includes a source manager, Stremio-compatible catalog/meta/direct-stream browsing, Nuvio repository metadata browsing, CloudStream repository metadata browsing, and BigBull badge-filter matching. These adapters are metadata/native-stream bridges; they do not execute CloudStream `.cs3` or Nuvio JavaScript providers.
 
 ## Migration plan
 
@@ -33,17 +33,17 @@ FermataX does not use this binary contract. It has a static app-module/add-on re
    - Stremio/Nuvio manifest -> dedicated catalog adapter only after confirming the actual manifest schema and item/stream model.
    - CloudStream repo manifest and `.cs3` binary -> not loadable as FermataX add-ons; providers need individual native ports.
    - Badge/catalog JSON -> metadata only unless a documented, tested resolver contract exists.
-4. Add strict HTTPS/URL validation, response-size and timeout limits, schema validation, duplicate detection, and user-visible error messages.
+4. Add strict HTTPS/URL validation, response-size and timeout limits, schema validation, duplicate detection, and user-visible error messages. The current catalog readers share a bounded HTTPS transport that follows up to five redirects, revalidates each destination, and rejects redirect loops or HTTP downgrade.
 5. Test malformed JSON, redirects, slow/offline endpoints, unsupported schema versions, and playback on phone and Android Auto.
 6. Preserve existing source IDs, favorites, and settings. Do not delete the legacy route until feature parity is demonstrated.
 
-## User-supplied endpoints — not yet integrated
+## User-supplied endpoints — configured, pending live/device verification
 
 - `https://repo.bigbullapp.com/nuvio/manifest.json`
 - `https://katalog.bigbullapp.com/live/manifest.json`
 - `https://bigbullapp.github.io/badges/bigbull-badges.json`
 
-Each endpoint must be fetched and classified independently. A JSON URL alone does not prove that it is a CloudStream repo, a Stremio manifest, or an executable add-on.
+These URLs are present in the preset-source list and are classified independently at runtime. A successful source registration only confirms that its manifest was read; it does not prove that every catalog item has a playable stream. Nuvio JavaScript providers and CloudStream `.cs3` plugins are still not executed by FermataX.
 
 ## Acceptance criteria
 
