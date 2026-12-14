@@ -30,6 +30,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Apply Gezgin Multimedia catalog integration overlay
+        run: |
+          mkdir -p fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog
+          cp fermatax-overlay/java/me/aap/fermata/addon/catalog/RemoteCatalogInspector.java fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog/RemoteCatalogInspector.java
+
       - name: Build phone and Android Auto variants
         run: |
           chmod +x fermatax/gradlew
