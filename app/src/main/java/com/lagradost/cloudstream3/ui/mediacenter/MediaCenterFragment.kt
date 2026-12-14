@@ -39,6 +39,12 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.lagradost.cloudstream3.R
+import com.lagradost.cloudstream3.ui.player.ExtractorLinkGenerator
+import com.lagradost.cloudstream3.ui.player.GeneratorPlayer
+import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
+import com.lagradost.cloudstream3.utils.navigate
 
 data class MediaChannel(
     val name: String,
@@ -885,13 +891,26 @@ class MediaCenterFragment : Fragment() {
                 isClickable = true
                 setOnClickListener {
                     runCatching {
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(Uri.parse(channel.url), "video/*")
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val streamType = if (channel.url.substringBefore('?').endsWith(".m3u8", true)) {
+                            ExtractorLinkType.M3U8
+                        } else {
+                            ExtractorLinkType.VIDEO
                         }
-                        startActivity(Intent.createChooser(intent, "Kanalı oynat"))
+                        val link = ExtractorLink(
+                            source = "Gezgin Multimedia",
+                            name = channel.name,
+                            url = channel.url,
+                            referer = "",
+                            quality = 0,
+                            type = streamType
+                        )
+                        val generator = ExtractorLinkGenerator(listOf(link), emptyList())
+                        requireActivity().navigate(
+                            R.id.global_to_navigation_player,
+                            GeneratorPlayer.newInstance(generator, 0)
+                        )
                     }.onFailure {
-                        status.text = "Bu yayın açılamadı: " + (it.message ?: "oynatıcı bulunamadı")
+                        status.text = "Dahili oynatıcı açılamadı: " + (it.message ?: "Yayın bağlantısı geçersiz")
                     }
                 }
             })
