@@ -335,7 +335,7 @@ public final class RemoteCatalogDialog {
         }
         new AlertDialog.Builder(context).setTitle(meta.name + " · Yayın seç")
                 .setItems(labels, (dialog, which) -> addStreamToLibrary(context, activity, meta,
-                        streams.get(which)))
+                        streams.get(which), badges))
                 .setNegativeButton("Kapat", null).show();
     }
 
@@ -358,10 +358,14 @@ public final class RemoteCatalogDialog {
                                 StremioCatalogClient.streams(source.url, meta);
                         StringBuilder lines = new StringBuilder();
                         for (StremioCatalogClient.Stream stream : streams) {
+                            String badgeText = badgeSuffix(badges,
+                                    meta.name + " " + stream.displayName() + " " + stream.description);
                             lines.append("#EXTINF:-1,")
                                     .append(safeM3uText(meta.name))
                                     .append(" - ")
                                     .append(safeM3uText(stream.displayName()))
+                                    .append(" ")
+                                    .append(safeM3uText(badgeText))
                                     .append("\n")
                                     .append(stream.url)
                                     .append("\n");
@@ -428,14 +432,17 @@ public final class RemoteCatalogDialog {
 
     private static void addStreamToLibrary(Context context, MainActivityDelegate activity,
                                            StremioCatalogClient.Meta meta,
-                                           StremioCatalogClient.Stream stream) {
+                                           StremioCatalogClient.Stream stream,
+                                           List<BigBullBadgeCatalog.Badge> badges) {
         try {
             SharedPreferences counter = context.getSharedPreferences("m3u", Context.MODE_PRIVATE);
             int id = counter.getInt("ID_COUNTER", 0) + 1;
             counter.edit().putInt("ID_COUNTER", id).apply();
             Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
             File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
-            String title = safeM3uText(meta.name);
+            String badgeText = badgeSuffix(badges,
+                    meta.name + " " + stream.displayName() + " " + stream.description);
+            String title = safeM3uText(meta.name + " " + badgeText);
             String body = "#EXTM3U\n#EXTINF:-1," + title + "\n" + stream.url + "\n";
             try (FileOutputStream output = new FileOutputStream(playlist)) {
                 output.write(body.getBytes(StandardCharsets.UTF_8));
