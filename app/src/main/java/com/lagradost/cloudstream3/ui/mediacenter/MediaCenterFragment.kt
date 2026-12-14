@@ -20,6 +20,7 @@ import android.hardware.SensorManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -194,6 +195,15 @@ class MediaCenterFragment : Fragment() {
     }
     private val localMediaPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) openLocalMedia(uri)
+    }
+    private val networkTreePicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                requireContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            prefs.edit().putString("network_tree_uri", uri.toString()).apply()
+            showNetworkFolder(uri, null)
+        }
     }
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
@@ -603,6 +613,16 @@ class MediaCenterFragment : Fragment() {
         content.addView(button("Cihazdan video veya ses dosyası aç") {
             localMediaPicker.launch(arrayOf("video/*", "audio/*"))
         })
+        val networkFiles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(button("Ağ / USB klasörü seç (SMB-WebDAV sağlayıcısı desteklenirse)") {
+            networkTreePicker.launch(null)
+        })
+        content.addView(button("Son ağ klasörünü yeniden aç") {
+            val saved = prefs.getString("network_tree_uri", null)
+            if (saved.isNullOrBlank()) status.text = "Önce ağ / USB klasörü seçin."
+            else showNetworkFolder(Uri.parse(saved), null)
+        })
+        content.addView(networkFiles)
         content.addView(TextView(context).apply {
             text = "Dosya seçici Android'in güvenli belge erişimini kullanır. Uygulama tüm depolama alanını taramaz; seçtiğiniz dosyayı dahili oynatıcıda açar."
             textSize = 12f
@@ -1088,6 +1108,60 @@ class MediaCenterFragment : Fragment() {
                 renderChannels()
             }.onFailure { status.text = "M3U yüklenemedi: ${it.message ?: "Bağlantı hatası"}" }
         }
+    }
+
+    private fun showNetworkFolder(treeUri: Uri, documentId: String?) {
+        val rootId = documentId ?: runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+        if (rootId.isNullOrBlank()) {
+            status.text = "Klasör kimliği okunamadı."
+            return
+        }
+        val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootId)
+        val rows = mutableListOf<Triple<String, String, String>>()
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+        runCatching {
+            requireContext().contentResolver.query(childUri, columns, null, null, null)?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                while (cursor.moveToNext()) {
+                    rows += Triple(
+                        cursor.getString(idIndex),
+                        cursor.getString(nameIndex) ?: "İsimsiz dosya",
+                        cursor.getString(mimeIndex).orEmpty()
+                    )
+                }
+            } ?: throw IllegalStateException("Klasör içeriği okunamadı.")
+        }.onFailure {
+            status.text = "Ağ klasörü açılamadı: ${it.message ?: "Sağlayıcı erişim hatası"}"
+            return
+        }
+        val list = content.findViewWithTag<LinearLayout>("network_media_list")
+            ?: LinearLayout(requireContext()).also {
+                it.orientation = LinearLayout.VERTICAL
+                it.tag = "network_media_list"
+                content.addView(it)
+            }
+        list.removeAllViews()
+        list.addView(TextView(requireContext()).apply {
+            text = "Klasör içeriği • ${rows.size} öğe"
+            textSize = 15f
+            setPadding(8, 8, 8, 8)
+        })
+        rows.sortedWith(compareBy<Triple<String, String, String>> { it.third != DocumentsContract.Document.MIME_TYPE_DIR }.thenBy { it.second.lowercase(Locale.ROOT) })
+            .forEach { (id, name, mime) ->
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    list.addView(button("📁 $name") { showNetworkFolder(treeUri, id) })
+                } else if (mime.startsWith("video/") || mime.startsWith("audio/")) {
+                    val fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                    list.addView(button("▶ $name") { openLocalMedia(fileUri) })
+                }
+            }
+        status.text = "Klasör yüklendi. Video ve ses dosyalarını seçerek oynatabilirsiniz."
     }
 
     private fun openLocalMedia(uri: Uri) {
