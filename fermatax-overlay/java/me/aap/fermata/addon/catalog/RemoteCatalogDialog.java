@@ -17,8 +17,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import me.aap.fermata.R;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
@@ -270,6 +275,8 @@ public final class RemoteCatalogDialog {
         new AlertDialog.Builder(context).setTitle(catalog.name + " · " + metas.size() + " içerik")
                 .setItems(labels, (dialog, which) -> loadStremioStreams(context, activity, source,
                         metas.get(which)))
+                .setNeutralButton("Tüm yayınları M3U ekle", (dialog, which) ->
+                        loadAllStremioStreams(context, activity, source, catalog, metas))
                 .setNegativeButton("Kapat", null).show();
     }
 
@@ -306,6 +313,90 @@ public final class RemoteCatalogDialog {
                 .setItems(labels, (dialog, which) -> addStreamToLibrary(context, activity, meta,
                         streams.get(which)))
                 .setNegativeButton("Kapat", null).show();
+    }
+
+    /** Imports direct HTTP(S) streams from the selected catalog into one M3U folder. */
+    private static void loadAllStremioStreams(Context context, MainActivityDelegate activity,
+                                              RemoteCatalogStore.Source source,
+                                              StremioCatalogClient.Catalog catalog,
+                                              List<StremioCatalogClient.Meta> metas) {
+        Toast.makeText(context, "Katalog yayınları topluca alınıyor…", Toast.LENGTH_LONG).show();
+        EXECUTOR.execute(() -> {
+            final int maxItems = Math.min(metas.size(), 300);
+            ExecutorService workers = Executors.newFixedThreadPool(8);
+            List<Future<String>> jobs = new ArrayList<>();
+            try {
+                for (int i = 0; i < maxItems; i++) {
+                    final StremioCatalogClient.Meta meta = metas.get(i);
+                    jobs.add(workers.submit(() -> {
+                        List<StremioCatalogClient.Stream> streams =
+                                StremioCatalogClient.streams(source.url, meta);
+                        StringBuilder lines = new StringBuilder();
+                        for (StremioCatalogClient.Stream stream : streams) {
+                            lines.append("#EXTINF:-1,")
+                                    .append(safeM3uText(meta.name))
+                                    .append(" - ")
+                                    .append(safeM3uText(stream.displayName()))
+                                    .append("\\n")
+                                    .append(stream.url)
+                                    .append("\\n");
+                        }
+                        return lines.toString();
+                    }));
+                }
+                StringBuilder playlistBody = new StringBuilder("#EXTM3U\\n");
+                Set<String> seen = new HashSet<>();
+                int added = 0;
+                for (Future<String> job : jobs) {
+                    try {
+                        String lines = job.get(15, TimeUnit.SECONDS);
+                        if (lines == null || lines.isEmpty()) continue;
+                        String[] parts = lines.split("\\n");
+                        for (int i = 0; i + 1 < parts.length; i++) {
+                            if (parts[i].startsWith("#EXTINF:") && seen.add(parts[i + 1].trim())) {
+                                playlistBody.append(parts[i]).append("\\n")
+                                        .append(parts[i + 1].trim()).append("\\n");
+                                added++;
+                            }
+                        }
+                    } catch (Exception ignored) {
+                        // One unavailable channel must not prevent importing the remaining catalog.
+                    }
+                }
+                final int count = added;
+                if (count == 0) {
+                    MAIN.post(() -> showError(context,
+                            "Bu katalogdan doğrudan HTTP(S) yayın alınamadı. Harici ve torrent bağlantıları içe aktarılmaz."));
+                    return;
+                }
+                SharedPreferences counter = context.getSharedPreferences("m3u", Context.MODE_PRIVATE);
+                int id = counter.getInt("ID_COUNTER", 0) + 1;
+                counter.edit().putInt("ID_COUNTER", id).apply();
+                Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
+                File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
+                try (FileOutputStream output = new FileOutputStream(playlist)) {
+                    output.write(playlistBody.toString().getBytes(StandardCharsets.UTF_8));
+                    output.flush();
+                }
+                M3uFile file = new M3uFile(rid);
+                file.setName("Gezgin · " + safeM3uText(catalog.name));
+                file.setUrl(playlist.getAbsolutePath());
+                file.setVideo(true);
+                file.setMaxAge(0);
+                activity.getLib().getFolders().addItem(rid.toAndroidUri()).onSuccess(item ->
+                        MAIN.post(() -> {
+                            activity.showFragment(R.id.folders_fragment);
+                            Toast.makeText(context, count + " yayın tek M3U listesi olarak eklendi. Klasörlerden açabilirsiniz.",
+                                    Toast.LENGTH_LONG).show();
+                        })).onFailure(error -> MAIN.post(() ->
+                        showError(context, "Toplu yayın listesi kaydedilemedi: " + error.getMessage())));
+            } catch (Exception ex) {
+                String message = ex.getMessage() == null ? "Toplu katalog içe aktarılamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            } finally {
+                workers.shutdownNow();
+            }
+        });
     }
 
     private static void addStreamToLibrary(Context context, MainActivityDelegate activity,
