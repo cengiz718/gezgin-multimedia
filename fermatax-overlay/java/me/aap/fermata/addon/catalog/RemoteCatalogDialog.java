@@ -318,7 +318,7 @@ public final class RemoteCatalogDialog {
             Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
             File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
             String title = safeM3uText(meta.name);
-            String body = "#EXTM3U\\n#EXTINF:-1," + title + "\\n" + stream.url + "\\n";
+            String body = "#EXTM3U\n#EXTINF:-1," + title + "\n" + stream.url + "\n";
             try (FileOutputStream output = new FileOutputStream(playlist)) {
                 output.write(body.getBytes(StandardCharsets.UTF_8));
                 output.flush();
@@ -342,7 +342,7 @@ public final class RemoteCatalogDialog {
 
     private static String safeM3uText(String value) {
         if (value == null) return "Gezgin yayın";
-        return value.replace("\\r", " ").replace("\\n", " ").replace(",", " ").trim();
+        return value.replace("\r", " ").replace("\n", " ").replace(",", " ").trim();
     }
 
     private static void loadPlugins(Context context, RemoteCatalogStore.Source source) {
