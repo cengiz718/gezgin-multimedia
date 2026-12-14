@@ -62,6 +62,12 @@ data class EpgProgramme(
     val stop: String
 )
 
+data class PodcastEpisode(
+    val title: String,
+    val mediaUrl: String,
+    val pageUrl: String = ""
+)
+
 /** Lightweight black-and-gold GPS speed dial. */
 class GpsSpeedDialView(context: android.content.Context) : View(context) {
     private val gold = 0xFFFFC857.toInt()
@@ -701,7 +707,7 @@ class MediaCenterFragment : Fragment() {
         })
         content.addView(button("Haber başlıklarını yenile") {
             loadLive(liveOutput, "Haberler yükleniyor…") {
-                readRss("https://www.trthaber.com/sondakika_articles.rss").take(12).mapIndexed { i, item -> (i + 1).toString() + ". " + item.first }.joinToString("\n\n")
+                readRss("https://www.trthaber.com/sondakika_articles.rss").take(12).mapIndexed { i, item -> (i + 1).toString() + ". " + item.title }.joinToString("\n\n")
             }
         })
         content.addView(button("Namaz vakitlerini getir") {
@@ -725,7 +731,17 @@ class MediaCenterFragment : Fragment() {
                 require(items.isNotEmpty()) { "Akışta yayın bulunamadı." }
                 requireActivity().runOnUiThread {
                     podcastList.removeAllViews()
-                    items.take(30).forEach { item -> podcastList.addView(button(item.first) { if (item.second.isNotBlank()) playInApp(item.first, item.second) }) }
+                    items.take(30).forEach { item ->
+                        if (item.mediaUrl.isNotBlank()) {
+                            podcastList.addView(button("▶ ${item.title}") { playInApp(item.title, item.mediaUrl) })
+                        } else {
+                            podcastList.addView(TextView(requireContext()).apply {
+                                text = "${item.title} • Bu bölümde doğrudan ses dosyası (enclosure) bulunamadı."
+                                textSize = 13f
+                                setPadding(8, 10, 8, 10)
+                            })
+                        }
+                    }
                 }
                 "Podcast akışından " + items.size + " yayın bulundu."
             }
@@ -922,38 +938,81 @@ class MediaCenterFragment : Fragment() {
         }
     }
 
-    private fun readRss(url: String): List<Pair<String, String>> {
+    /**
+     * Reads RSS 2.0 and Atom feeds. Podcast playback must use the actual media
+     * enclosure, not the episode's web-page link.
+     */
+    private fun readRss(url: String): List<PodcastEpisode> {
+        val connection = URL(url).openConnection().apply {
+            connectTimeout = 12000
+            readTimeout = 20000
+            setRequestProperty("User-Agent", "GezginMultimedia/1.0")
+        }
         val parser = XmlPullParserFactory.newInstance().newPullParser()
-        parser.setInput(URL(url).openStream().reader())
-        val items = mutableListOf<Pair<String, String>>()
+        parser.setInput(connection.getInputStream().bufferedReader())
+        val items = mutableListOf<PodcastEpisode>()
         var inItem = false
         var inTitle = false
         var inLink = false
         var title = ""
-        var link = ""
+        var pageUrl = ""
+        var mediaUrl = ""
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
-                XmlPullParser.START_TAG -> when (parser.name.lowercase(Locale.ROOT)) {
-                    "item", "entry" -> { inItem = true; title = ""; link = "" }
-                    "title" -> if (inItem) inTitle = true
-                    "link" -> if (inItem) {
-                        val href = parser.getAttributeValue(null, "href")
-                        if (!href.isNullOrBlank()) link = href else inLink = true
-                    }
-                    "enclosure", "content" -> if (inItem) {
-                        val mediaUrl = parser.getAttributeValue(null, "url")
-                        if (!mediaUrl.isNullOrBlank()) link = mediaUrl
+                XmlPullParser.START_TAG -> {
+                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
+                    when (tag) {
+                        "item", "entry" -> {
+                            inItem = true
+                            title = ""
+                            pageUrl = ""
+                            mediaUrl = ""
+                        }
+                        "title" -> if (inItem) inTitle = true
+                        "link" -> if (inItem) {
+                            val href = parser.getAttributeValue(null, "href")
+                            val rel = parser.getAttributeValue(null, "rel")
+                            if (!href.isNullOrBlank()) {
+                                if (rel.equals("enclosure", true)) mediaUrl = href
+                                else if (pageUrl.isBlank()) pageUrl = href
+                            } else {
+                                inLink = true
+                            }
+                        }
+                        "enclosure" -> if (inItem) {
+                            val candidate = parser.getAttributeValue(null, "url")
+                            if (!candidate.isNullOrBlank()) mediaUrl = candidate
+                        }
+                        "content" -> if (inItem) {
+                            val candidate = parser.getAttributeValue(null, "url")
+                            val mime = parser.getAttributeValue(null, "type").orEmpty()
+                            if (!candidate.isNullOrBlank() &&
+                                (mime.startsWith("audio", true) || mediaUrl.isBlank())
+                            ) mediaUrl = candidate
+                        }
                     }
                 }
                 XmlPullParser.TEXT -> if (inItem) {
                     if (inTitle) title += parser.text
-                    if (inLink) link += parser.text
+                    if (inLink) pageUrl += parser.text
                 }
-                XmlPullParser.END_TAG -> when (parser.name.lowercase(Locale.ROOT)) {
-                    "title" -> inTitle = false
-                    "link" -> inLink = false
-                    "item", "entry" -> { if (title.isNotBlank()) items += title.trim() to link.trim(); inItem = false }
+                XmlPullParser.END_TAG -> {
+                    val tag = parser.name.substringAfter(':').lowercase(Locale.ROOT)
+                    when (tag) {
+                        "title" -> inTitle = false
+                        "link" -> inLink = false
+                        "item", "entry" -> {
+                            if (title.isNotBlank()) {
+                                items += PodcastEpisode(
+                                    title = title.trim(),
+                                    mediaUrl = mediaUrl.trim(),
+                                    pageUrl = pageUrl.trim()
+                                )
+                            }
+                            inItem = false
+                        }
+                    }
                 }
             }
             event = parser.next()
