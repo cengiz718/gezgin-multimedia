@@ -15,7 +15,7 @@ once("import android.view.View;\n",
      "View import")
 
 once("if (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
-     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t}\n\t\tif (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
+     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext(), getMainActivity());\n\t\t\treturn true;\n\t\t}\n\t\tif (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
      "navbar handler")
 
 once("b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);",
