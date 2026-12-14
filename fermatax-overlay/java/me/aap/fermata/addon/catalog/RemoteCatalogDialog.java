@@ -100,9 +100,9 @@ public final class RemoteCatalogDialog {
             MAIN.post(() -> new AlertDialog.Builder(context)
                     .setTitle("Hazır depolar tamamlandı")
                     .setMessage("Eklenen: " + addedCount
-                            + "\\nZaten kayıtlı: " + duplicateCount
-                            + "\\nBaşarısız: " + failedCount
-                            + (error.isEmpty() ? "" : "\\n\\nİlk hata: " + error))
+                            + "\nZaten kayıtlı: " + duplicateCount
+                            + "\nBaşarısız: " + failedCount
+                            + (error.isEmpty() ? "" : "\n\nİlk hata: " + error))
                     .setPositiveButton("Kayıtlı kaynakları aç", (dialog, which) -> showSources(context))
                     .setNegativeButton("Kapat", null)
                     .show());
