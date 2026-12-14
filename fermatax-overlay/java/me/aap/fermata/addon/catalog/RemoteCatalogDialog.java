@@ -47,15 +47,66 @@ public final class RemoteCatalogDialog {
     };
 
     private static void showPresets(Context context) {
-        CharSequence[] labels = new CharSequence[PRESETS.length];
-        for (int i = 0; i < PRESETS.length; i++) labels[i] = PRESETS[i][0];
+        CharSequence[] labels = new CharSequence[PRESETS.length + 1];
+        labels[0] = "Tümünü ekle (" + PRESETS.length + " depo)";
+        for (int i = 0; i < PRESETS.length; i++) labels[i + 1] = PRESETS[i][0];
         new AlertDialog.Builder(context).setTitle("Hazır CloudStream depoları")
-                .setMessage("Bu adresler CloudStream .cs3 eklenti depolarıdır. Gezgin Multimedia bunları tanıyıp kaydedebilir; eklentileri çalıştırmak için ayrı bir uyum katmanı gerekir.")
+                .setMessage("Bu adresler CloudStream .cs3 eklenti depolarıdır. Depo ve eklenti bilgileri okunur; .cs3 kodu bu uygulamada çalıştırılmaz.")
                 .setItems(labels, (dialog, which) -> {
-                    Toast.makeText(context, PRESETS[which][0] + " kontrol ediliyor…", Toast.LENGTH_SHORT).show();
-                    EXECUTOR.execute(() -> inspectAndSave(context, PRESETS[which][1]));
+                    if (which == 0) {
+                        addAllPresets(context);
+                    } else {
+                        int index = which - 1;
+                        Toast.makeText(context, PRESETS[index][0] + " kontrol ediliyor…", Toast.LENGTH_SHORT).show();
+                        EXECUTOR.execute(() -> inspectAndSave(context, PRESETS[index][1]));
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private static void addAllPresets(Context context) {
+        Toast.makeText(context, "Altı depo sırayla kontrol ediliyor…", Toast.LENGTH_LONG).show();
+        EXECUTOR.execute(() -> {
+            int added = 0;
+            int duplicates = 0;
+            int failed = 0;
+            String firstError = "";
+            for (String[] preset : PRESETS) {
+                try {
+                    RemoteCatalogInspector.Result result = RemoteCatalogInspector.inspect(preset[1]);
+                    String name = result.name == null || result.name.trim().isEmpty()
+                            ? preset[0] : result.name.trim();
+                    RemoteCatalogStore.Source source = new RemoteCatalogStore(context)
+                            .add(preset[1], name, result.kind.name());
+                    new RemoteCatalogStore(context).updateCheck(source.id, name,
+                            result.kind.name(), System.currentTimeMillis());
+                    added++;
+                } catch (IllegalArgumentException ex) {
+                    if (ex.getMessage() != null && ex.getMessage().contains("zaten eklenmiş")) {
+                        duplicates++;
+                    } else {
+                        failed++;
+                        if (firstError.isEmpty()) firstError = preset[0] + ": " + ex.getMessage();
+                    }
+                } catch (IOException | JSONException ex) {
+                    failed++;
+                    if (firstError.isEmpty()) firstError = preset[0] + ": " + ex.getMessage();
+                }
+            }
+            final int addedCount = added;
+            final int duplicateCount = duplicates;
+            final int failedCount = failed;
+            final String error = firstError;
+            MAIN.post(() -> new AlertDialog.Builder(context)
+                    .setTitle("Hazır depolar tamamlandı")
+                    .setMessage("Eklenen: " + addedCount
+                            + "\\nZaten kayıtlı: " + duplicateCount
+                            + "\\nBaşarısız: " + failedCount
+                            + (error.isEmpty() ? "" : "\\n\\nİlk hata: " + error))
+                    .setPositiveButton("Kayıtlı kaynakları aç", (dialog, which) -> showSources(context))
+                    .setNegativeButton("Kapat", null)
+                    .show());
+        });
     }
 
     private static void addDialog(Context context) {
