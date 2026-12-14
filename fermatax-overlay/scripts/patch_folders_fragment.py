@@ -11,7 +11,7 @@ def once(old, new, label):
     source = source.replace(old, new, 1)
 
 once("import android.view.View;\n",
-     "import android.view.View;\n\nimport me.aap.fermata.addon.catalog.RemoteCatalogDialog;\nimport me.aap.fermata.addon.catalog.DrivingDashboardDialog;\nimport me.aap.fermata.addon.catalog.PrayerTimesDialog;\n",
+     "import android.view.View;\n\nimport me.aap.fermata.addon.catalog.RemoteCatalogDialog;\nimport me.aap.fermata.addon.catalog.DrivingDashboardDialog;\nimport me.aap.fermata.addon.catalog.PrayerTimesDialog;\nimport me.aap.fermata.addon.catalog.DailyInfoDialog;\n",
      "View import")
 
 once("if (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
@@ -19,11 +19,11 @@ once("if (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
      "navbar handler")
 
 once("b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);",
-     "b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);\n\t\t\tb.addItem(R.id.gezgin_remote_catalog, R.string.gezgin_add_catalog);\n\t\t\tb.addItem(R.id.gezgin_driving_dashboard, \"Dijital Hız Kadranı\");\n\t\t\tb.addItem(R.id.gezgin_prayer_times, \"Namaz Vakitleri / İmsakiye\");",
+     "b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);\n\t\t\tb.addItem(R.id.gezgin_remote_catalog, R.string.gezgin_add_catalog);\n\t\t\tb.addItem(R.id.gezgin_driving_dashboard, \"Dijital Hız Kadranı\");\n\t\t\tb.addItem(R.id.gezgin_prayer_times, \"Namaz Vakitleri / İmsakiye\");\n\t\t\tb.addItem(R.id.gezgin_daily_info, \"Hava Durumu / Döviz / Hicrî Takvim\");",
      "add-folder menu")
 
 once("if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
-     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
+     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_daily_info) {\n\t\t\tDailyInfoDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
      "add-folder action handler")
 
 fragment.write_text(source, encoding="utf-8")
