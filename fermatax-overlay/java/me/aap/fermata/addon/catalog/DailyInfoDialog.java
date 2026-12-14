@@ -29,10 +29,12 @@ public final class DailyInfoDialog {
     public static void show(Context context) {
         new AlertDialog.Builder(context)
                 .setTitle("Gezgin · Günlük Bilgiler")
-                .setItems(new String[]{"Hava Durumu", "Döviz Kurları", "Hicrî Takvim"}, (d, which) -> {
+                .setItems(new String[]{"Hava Durumu", "Döviz Kurları", "Hicrî Takvim", "Altın Fiyatları", "Günün Ayeti ve Hadisi"}, (d, which) -> {
                     if (which == 0) askWeatherCity(context);
                     else if (which == 1) loadRates(context);
-                    else loadHijri(context);
+                    else if (which == 2) loadHijri(context);
+                    else if (which == 3) loadGold(context);
+                    else loadDailyFaith(context);
                 })
                 .setNegativeButton("Kapat", null)
                 .show();
@@ -122,6 +124,45 @@ public final class DailyInfoDialog {
                         + "Hicrî tarih hesaplama kaynağı: AlAdhan.";
                 showResult(context, "Hicrî Takvim", out);
             } catch (Exception ex) { showError(context, "Hicrî tarih alınamadı", ex); }
+        });
+    }
+
+
+    private static void loadGold(Context context) {
+        Toast.makeText(context, "Altın referans fiyatı alınıyor…", Toast.LENGTH_SHORT).show();
+        IO.execute(() -> {
+            try {
+                JSONObject gold = get("https://api.gold-api.com/price/XAU");
+                JSONObject fx = get("https://api.frankfurter.dev/v1/latest?base=USD&symbols=TRY");
+                double ounceUsd = gold.getDouble("price");
+                double usdTry = fx.getJSONObject("rates").getDouble("TRY");
+                double gram24 = ounceUsd * usdTry / 31.1034768;
+                double gram22 = gram24 * (22.0 / 24.0);
+                String out = "Piyasa referans hesabı (yaklaşık)\n\n"
+                        + "24 ayar gram altın: " + format(gram24) + " TL\n"
+                        + "22 ayar gram altın: " + format(gram22) + " TL\n"
+                        + "Ons altın: " + format(ounceUsd) + " USD\n"
+                        + "USD/TRY referansı: " + format(usdTry) + "\n\n"
+                        + "Hesap: ons fiyatı × USD/TRY ÷ 31,1034768. Kuyumcu alış/satış makası, işçilik ve yerel primler dahil değildir. Yatırım veya işlem fiyatı olarak kullanmayın.";
+                showResult(context, "Altın Fiyatları · Referans", out);
+            } catch (Exception ex) { showError(context, "Altın fiyatı alınamadı", ex); }
+        });
+    }
+
+    private static void loadDailyFaith(Context context) {
+        Toast.makeText(context, "Günün ayeti hazırlanıyor…", Toast.LENGTH_SHORT).show();
+        IO.execute(() -> {
+            try {
+                JSONObject root = get("https://api.alquran.cloud/v1/ayah/random/tr.diyanet");
+                JSONObject data = root.getJSONObject("data");
+                JSONObject surah = data.getJSONObject("surah");
+                String ayah = "GÜNÜN AYETİ\n\n" + data.optString("text")
+                        + "\n\n" + surah.optString("name") + " · " + data.optString("numberInSurah") + ". ayet"
+                        + "\n\nMeâl kaynağı: Diyanet Türkçe meâl servisi."
+                        + "\n\nGÜNÜN HADİSİ\n\n“Ameller niyetlere göredir.”"
+                        + "\n\nKaynak: Sahîh-i Buhârî, Bed'ü'l-vahy, 1. Hadis.";
+                showResult(context, "Günün Ayeti ve Hadisi", ayah);
+            } catch (Exception ex) { showError(context, "Günün içeriği alınamadı", ex); }
         });
     }
 
