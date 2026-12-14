@@ -113,8 +113,8 @@ public final class RemoteCatalogInspector {
             List<String> resources = strings(json.optJSONArray("resources"));
             List<String> types = strings(json.optJSONArray("types"));
             List<String> pluginLists = strings(json.optJSONArray("pluginLists"));
-            boolean stremio = !resources.isEmpty() && !types.isEmpty()
-                    && json.has("id") && json.has("version");
+            boolean stremio = json.has("id") && json.has("version")
+                    && (json.has("catalogs") || (!resources.isEmpty() && !types.isEmpty()));
             boolean cloudStream = json.optInt("manifestVersion", 0) == 1 && !pluginLists.isEmpty();
             boolean badges = json.has("badges") || json.has("badge") || json.has("badgeSets");
 
