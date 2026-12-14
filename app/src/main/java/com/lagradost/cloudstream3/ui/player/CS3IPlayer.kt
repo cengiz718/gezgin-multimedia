@@ -601,7 +601,7 @@ class CS3IPlayer : IPlayer {
             if (!enabled || audioSessionId <= 0) return
             systemEqualizer?.release()
             systemEqualizer = Equalizer(0, audioSessionId).apply {
-                this.enabled = true
+                setEnabled(true)
             }
         } catch (t: Throwable) {
             Log.w(TAG, "Platform equalizer is unavailable on this device", t)
