@@ -52,15 +52,18 @@ public final class RemoteCatalogDialog {
             {"TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"},
             {"WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json"},
             {"WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"},
-            {"WioLand / MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"}
+            {"WioLand / MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"},
+            {"BigBull · Canlı TV Kataloğu", "https://katalog.bigbullapp.com/live/manifest.json"},
+            {"BigBull · Nuvio Eklenti Deposu", "https://repo.bigbullapp.com/nuvio/manifest.json"},
+            {"BigBull · Yayın Rozetleri", "https://bigbullapp.github.io/badges/bigbull-badges.json"}
     };
 
     private static void showPresets(Context context, MainActivityDelegate activity) {
         CharSequence[] labels = new CharSequence[PRESETS.length + 1];
         labels[0] = "Tümünü ekle (" + PRESETS.length + " depo)";
         for (int i = 0; i < PRESETS.length; i++) labels[i + 1] = PRESETS[i][0];
-        new AlertDialog.Builder(context).setTitle("Hazır CloudStream depoları")
-                .setMessage("Bu adresler CloudStream .cs3 eklenti depolarıdır. Depo ve eklenti bilgileri okunur; .cs3 kodu bu uygulamada çalıştırılmaz.")
+        new AlertDialog.Builder(context).setTitle("Hazır depolar ve kataloglar")
+                .setMessage("CloudStream depolarında yalnızca eklenti bilgileri okunur; .cs3 kodu çalıştırılmaz. Stremio uyumlu BigBull canlı TV kataloğu içerik ve doğrudan yayın bağlantısı sunabilir. Nuvio eklenti deposu ve rozet JSON'u bu sürümde metadata kaynağı olarak kaydedilir.")
                 .setItems(labels, (dialog, which) -> {
                     if (which == 0) {
                         addAllPresets(context, activity);
@@ -74,7 +77,7 @@ public final class RemoteCatalogDialog {
     }
 
     private static void addAllPresets(Context context, MainActivityDelegate activity) {
-        Toast.makeText(context, "Altı depo sırayla kontrol ediliyor…", Toast.LENGTH_LONG).show();
+        Toast.makeText(context, PRESETS.length + " kaynak sırayla kontrol ediliyor…", Toast.LENGTH_LONG).show();
         EXECUTOR.execute(() -> {
             int added = 0;
             int duplicates = 0;
