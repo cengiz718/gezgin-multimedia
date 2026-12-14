@@ -1,0 +1,50 @@
+name: Gezgin Multimedia - FermataX Android Auto APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fermatax-base]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gezgin-fermatax-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Gezgin Multimedia with FermataX source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build phone and Android Auto variants
+        run: |
+          chmod +x fermatax/gradlew
+          ./fermatax/gradlew --no-daemon -p fermatax \
+            -PAPP_ID=com.gezgin.multimedia \
+            -PAPP_NAME="Gezgin Multimedia" \
+            :fermata:assembleMobileDebug \
+            :fermata:assembleAutoDebug
+
+      - name: Upload Gezgin Multimedia APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gezgin-multimedia-fermatax-debug-apks
+          path: |
+            fermatax/fermata/build/outputs/apk/mobile/debug/*.apk
+            fermatax/fermata/build/outputs/apk/auto/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
