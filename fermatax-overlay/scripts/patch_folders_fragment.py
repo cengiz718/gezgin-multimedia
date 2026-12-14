@@ -19,7 +19,7 @@ once("if (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
      "navbar handler")
 
 once("b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);",
-     "b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);\n\t\t\tb.addItem(R.id.gezgin_remote_catalog, R.string.gezgin_add_catalog);\n\t\t\tb.addItem(R.id.gezgin_driving_dashboard, \"Dijital Hız Kadranı\");\n\t\t\tb.addItem(R.id.gezgin_prayer_times, \"Namaz Vakitleri / İmsakiye\");\n\t\t\tb.addItem(R.id.gezgin_daily_info, \"Hava Durumu / Döviz / Hicrî Takvim\");",
+     "b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);\n\t\t\tb.addItem(R.id.gezgin_remote_catalog, R.string.gezgin_add_catalog);\n\t\t\tb.addItem(R.id.gezgin_driving_dashboard, \"Dijital Hız Kadranı\");\n\t\t\tb.addItem(R.id.gezgin_prayer_times, \"Namaz Vakitleri / İmsakiye\");\n\t\t\tb.addItem(R.id.gezgin_daily_info, \"Hava Durumu / Döviz / Hicrî Takvim\");\n\t\t\tb.addItem(R.id.gezgin_qibla, \"Kıble Pusulası\");",
      "add-folder menu")
 
 once("if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
