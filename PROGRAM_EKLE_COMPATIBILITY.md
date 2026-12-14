@@ -20,7 +20,7 @@ FermataX does not use this binary contract. It has a static app-module/add-on re
 - The FermataX base is maintained separately on `fermatax-base`.
 - FermataX already has native M3U/M3U8, Xtream, and Stalker source flows in its TV module, plus separate podcast and audiobook add-ons.
 - The current TV source flow can accept a playlist location through its M3U source form; this is not yet a unified repository catalog and does not make CloudStream extensions compatible.
-- The FermataX overlay now includes a source manager, Stremio-compatible catalog/meta/direct-stream browsing, Nuvio repository metadata browsing, CloudStream repository metadata browsing, and BigBull badge-filter matching. These adapters are metadata/native-stream bridges; they do not execute CloudStream `.cs3` or Nuvio JavaScript providers.
+- The FermataX overlay now includes a source manager, Stremio-compatible catalog/meta/direct-stream browsing, Nuvio repository metadata browsing, CloudStream repository metadata browsing, and BigBull badge-filter matching. These readers now share a bounded HTTPS transport with redirect revalidation. These adapters are metadata/native-stream bridges; they do not execute CloudStream `.cs3` or Nuvio JavaScript providers.
 
 ## Migration plan
 
@@ -33,7 +33,7 @@ FermataX does not use this binary contract. It has a static app-module/add-on re
    - Stremio/Nuvio manifest -> dedicated catalog adapter only after confirming the actual manifest schema and item/stream model.
    - CloudStream repo manifest and `.cs3` binary -> not loadable as FermataX add-ons; providers need individual native ports.
    - Badge/catalog JSON -> metadata only unless a documented, tested resolver contract exists.
-4. Add strict HTTPS/URL validation, response-size and timeout limits, schema validation, duplicate detection, and user-visible error messages. The current catalog readers share a bounded HTTPS transport that follows up to five redirects, revalidates each destination, and rejects redirect loops or HTTP downgrade.
+4. Add strict HTTPS/URL validation, response-size and timeout limits, schema validation, duplicate detection, and user-visible error messages. The current Stremio, Nuvio, CloudStream, and badge readers share a bounded HTTPS transport that follows up to five redirects, revalidates each destination, and rejects redirect loops or HTTP downgrade.
 5. Test malformed JSON, redirects, slow/offline endpoints, unsupported schema versions, and playback on phone and Android Auto.
 6. Preserve existing source IDs, favorites, and settings. Do not delete the legacy route until feature parity is demonstrated.
 
