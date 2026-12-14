@@ -724,7 +724,7 @@ class MediaCenterFragment : Fragment() {
                 require(items.isNotEmpty()) { "Akışta yayın bulunamadı." }
                 requireActivity().runOnUiThread {
                     podcastList.removeAllViews()
-                    items.take(30).forEach { item -> podcastList.addView(button(item.first) { if (item.second.isNotBlank()) openPlatform(item.second) }) }
+                    items.take(30).forEach { item -> podcastList.addView(button(item.first) { if (item.second.isNotBlank()) playInApp(item.first, item.second) }) }
                 }
                 "Podcast akışından " + items.size + " yayın bulundu."
             }
@@ -868,6 +868,31 @@ class MediaCenterFragment : Fragment() {
         }
     }
 
+    private fun playInApp(title: String, url: String) {
+        runCatching {
+            val streamType = if (url.substringBefore('?').endsWith(".m3u8", true)) {
+                ExtractorLinkType.M3U8
+            } else {
+                ExtractorLinkType.VIDEO
+            }
+            val link = ExtractorLink(
+                source = "Gezgin Multimedia",
+                name = title,
+                url = url,
+                referer = "",
+                quality = 0,
+                type = streamType
+            )
+            val generator = ExtractorLinkGenerator(listOf(link), emptyList())
+            requireActivity().navigate(
+                R.id.global_to_navigation_player,
+                GeneratorPlayer.newInstance(generator, 0)
+            )
+        }.onFailure {
+            status.text = "Dahili oynatıcı açılamadı: " + (it.message ?: "Bağlantı geçersiz")
+        }
+    }
+
     private fun renderChannels() {
         channelContainer.removeAllViews()
         status.text = "${channels.size} kanal • ${programmes.size} EPG kaydı"
@@ -890,28 +915,7 @@ class MediaCenterFragment : Fragment() {
                 isFocusable = true
                 isClickable = true
                 setOnClickListener {
-                    runCatching {
-                        val streamType = if (channel.url.substringBefore('?').endsWith(".m3u8", true)) {
-                            ExtractorLinkType.M3U8
-                        } else {
-                            ExtractorLinkType.VIDEO
-                        }
-                        val link = ExtractorLink(
-                            source = "Gezgin Multimedia",
-                            name = channel.name,
-                            url = channel.url,
-                            referer = "",
-                            quality = 0,
-                            type = streamType
-                        )
-                        val generator = ExtractorLinkGenerator(listOf(link), emptyList())
-                        requireActivity().navigate(
-                            R.id.global_to_navigation_player,
-                            GeneratorPlayer.newInstance(generator, 0)
-                        )
-                    }.onFailure {
-                        status.text = "Dahili oynatıcı açılamadı: " + (it.message ?: "Yayın bağlantısı geçersiz")
-                    }
+                    playInApp(channel.name, channel.url)
                 }
             })
         }
