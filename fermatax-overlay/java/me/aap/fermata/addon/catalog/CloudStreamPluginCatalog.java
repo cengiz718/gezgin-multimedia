@@ -72,39 +72,7 @@ public final class CloudStreamPluginCatalog {
     }
 
     private static String read(String value) throws IOException {
-        URL url;
-        try {
-            URI uri = URI.create(value);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || uri.getUserInfo() != null) throw new IOException("Yalnızca güvenli HTTPS adresleri desteklenir.");
-            url = uri.toURL();
-        } catch (IllegalArgumentException ex) {
-            throw new IOException("Kaynak adresi geçersiz.", ex);
-        }
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(TIMEOUT);
-        connection.setReadTimeout(TIMEOUT);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "GezginMultimedia/1.0");
-        try {
-            int code = connection.getResponseCode();
-            if (code >= 300 && code < 400) throw new IOException("Kaynak yönlendirme yaptı; güvenlik için izlenmedi.");
-            if (code < 200 || code >= 300) throw new IOException("Kaynak HTTP " + code + " yanıtı verdi.");
-            try (InputStream in = connection.getInputStream();
-                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int total = 0, n;
-                while ((n = in.read(buffer)) != -1) {
-                    total += n;
-                    if (total > LIMIT) throw new IOException("Katalog listesi 3 MB sınırını aşıyor.");
-                    out.write(buffer, 0, n);
-                }
-                return out.toString("UTF-8");
-            }
-        } finally {
-            connection.disconnect();
-        }
+        return RemoteCatalogHttp.getJson(value, LIMIT, "CloudStream deposu");
     }
 
     private static List<String> strings(JSONArray array) {
