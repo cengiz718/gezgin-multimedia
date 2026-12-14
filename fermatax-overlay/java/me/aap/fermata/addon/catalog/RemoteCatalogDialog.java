@@ -26,13 +26,36 @@ public final class RemoteCatalogDialog {
     public static void show(Context context) {
         new AlertDialog.Builder(context)
                 .setTitle("Programa Ekle")
-                .setItems(new CharSequence[]{"Yeni kaynak ekle", "Kayıtlı kaynakları yönet"},
+                .setItems(new CharSequence[]{"Yeni kaynak ekle", "Hazır depoları ekle", "Kayıtlı kaynakları yönet"},
                         (dialog, which) -> {
                             if (which == 0) addDialog(context);
+                            else if (which == 1) showPresets(context);
                             else showSources(context);
                         })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+
+    private static final String[][] PRESETS = {
+            {"MRC Türkçe", "https://raw.githubusercontent.com/lepotane/MRC-builds/builds/repo.json"},
+            {"TurkSpor", "https://raw.githubusercontent.com/Wiojelt/TurkSpor/main/repo.json"},
+            {"TurkSinema", "https://raw.githubusercontent.com/Wiojelt/TurkSinema/main/repo.json"},
+            {"WioSinema", "https://raw.githubusercontent.com/Wiojelt/WioSinema/builds/repo.json"},
+            {"WioAnime", "https://raw.githubusercontent.com/Wiojelt/WioAnime/builds/repo.json"},
+            {"WioLand / MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"}
+    };
+
+    private static void showPresets(Context context) {
+        CharSequence[] labels = new CharSequence[PRESETS.length];
+        for (int i = 0; i < PRESETS.length; i++) labels[i] = PRESETS[i][0];
+        new AlertDialog.Builder(context).setTitle("Hazır CloudStream depoları")
+                .setMessage("Bu adresler CloudStream .cs3 eklenti depolarıdır. Gezgin Multimedia bunları tanıyıp kaydedebilir; eklentileri çalıştırmak için ayrı bir uyum katmanı gerekir.")
+                .setItems(labels, (dialog, which) -> {
+                    Toast.makeText(context, PRESETS[which][0] + " kontrol ediliyor…", Toast.LENGTH_SHORT).show();
+                    EXECUTOR.execute(() -> inspectAndSave(context, PRESETS[which][1]));
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private static void addDialog(Context context) {
