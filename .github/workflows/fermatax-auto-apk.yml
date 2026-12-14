@@ -45,7 +45,7 @@ jobs:
         run: |
           python3 fermatax-overlay/scripts/patch_turkish_epg_matching.py
           chmod +x fermatax/gradlew
-          ./fermatax/gradlew --no-daemon -p fermatax :tv:testDebugUnitTest
+          ./fermatax/gradlew --no-daemon -p fermatax :tv:testMobileDebugUnitTest :tv:testAutoDebugUnitTest
 
       - name: Build phone and Android Auto variants
         run: |
