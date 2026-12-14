@@ -110,10 +110,9 @@ public final class StremioCatalogClient {
             if (path == null || path.isEmpty()) path = "/";
             if (path.endsWith("/manifest.json")) path = path.substring(0, path.length() - "manifest.json".length());
             else if (!path.endsWith("/")) path += "/";
-            String url = new URI("https", null, base.getHost(), base.getPort(),
-                    path + resource + "/" + encode(type) + "/" + encode(id) + ".json",
-                    null, null).toASCIIString();
-            return url;
+            String authority = base.getHost() + ((base.getPort() < 0) ? "" : ":" + base.getPort());
+            return "https://" + authority + path + resource + "/"
+                    + encode(type) + "/" + encode(id) + ".json";
         } catch (IllegalArgumentException | java.net.URISyntaxException ex) {
             throw new IOException("Katalog adresi geçersiz.", ex);
         }
