@@ -35,6 +35,12 @@ jobs:
           mkdir -p fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog
           cp fermatax-overlay/java/me/aap/fermata/addon/catalog/*.java fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog/
 
+      - name: Apply Gezgin Multimedia UI and resource integration
+        run: |
+          python3 fermatax-overlay/scripts/patch_folders_fragment.py
+          mkdir -p fermatax/fermata/src/main/res/values
+          cp fermatax-overlay/res/values/*.xml fermatax/fermata/src/main/res/values/
+
       - name: Build phone and Android Auto variants
         run: |
           chmod +x fermatax/gradlew
