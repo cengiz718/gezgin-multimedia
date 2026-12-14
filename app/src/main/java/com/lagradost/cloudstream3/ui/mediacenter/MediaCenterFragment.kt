@@ -1,6 +1,7 @@
 package com.lagradost.cloudstream3.ui.mediacenter
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -574,8 +575,8 @@ class MediaCenterFragment : Fragment() {
 
         channelContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         content.addView(channelContainer)
-        val playlist = field("M3U / M3U8 oynatma listesi URL")
-        val epg = field("XMLTV EPG URL")
+        val playlist = field("M3U / M3U8 oynatma listesi URL").apply { setText(prefs.getString("m3u", "")) }
+        val epg = field("XMLTV EPG URL").apply { setText(prefs.getString("epg", "")) }
         content.addView(button("Kanal listesini yükle") { loadPlaylist(playlist.text.toString()) })
         content.addView(button("EPG program rehberini yükle") { loadEpg(epg.text.toString()) })
         content.addView(button("Kayıtlı listeleri göster") { renderChannels() })
@@ -827,12 +828,24 @@ class MediaCenterFragment : Fragment() {
     private fun field(hintText: String) = EditText(requireContext()).apply {
         hint = hintText
         setSingleLine(true)
-        setText(prefs.getString(if (hintText.startsWith("M3U")) "m3u" else "epg", ""))
         content.addView(this)
     }
 
     private fun button(label: String, action: () -> Unit) = Button(requireContext()).apply {
         text = label
+        isAllCaps = false
+        val focused = intArrayOf(android.R.attr.state_focused)
+        val normal = intArrayOf()
+        backgroundTintList = ColorStateList(
+            arrayOf(focused, normal),
+            intArrayOf(0xFFFFC857.toInt(), 0xFF202020.toInt())
+        )
+        setTextColor(ColorStateList(
+            arrayOf(focused, normal),
+            intArrayOf(0xFF151515.toInt(), 0xFFFFC857.toInt())
+        ))
+        minHeight = (48 * resources.displayMetrics.density).toInt()
+        setPadding(16, 8, 16, 8)
         setOnClickListener { action() }
     }
 
