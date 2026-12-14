@@ -136,7 +136,10 @@ public final class RemoteCatalogDialog {
                     .setTitle("Kaynak eklendi")
                     .setMessage(name + "\nTür: " + kind
                             + "\nManifest alanları: " + result.topLevelKeys.size()
-                            + "\nKaynak kaydedildi. Bu tür katalogların içeriklerinin oynatıcıda listelenmesi ayrı bir entegrasyon gerektirir.")
+                            + (result.kind == RemoteCatalogInspector.Kind.CLOUDSTREAM_PLUGIN_REPOSITORY
+                            ? "\nPlugin listeleri: " + result.pluginLists.size()
+                              + "\nCloudStream deposu tanındı ve kaydedildi. .cs3 eklentileri bu sürümde henüz çalıştırılamaz."
+                            : "\nKaynak kaydedildi. İçeriklerin oynatıcıda listelenmesi ayrı bir entegrasyon gerektirir."))
                     .setPositiveButton(android.R.string.ok, null)
                     .show());
         } catch (IOException | JSONException | IllegalArgumentException ex) {
