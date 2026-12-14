@@ -408,7 +408,7 @@ public final class RemoteCatalogDialog {
                 int id = counter.getInt("ID_COUNTER", 0) + 1;
                 counter.edit().putInt("ID_COUNTER", id).apply();
                 Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
-                File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
+                File playlist = playlistFile(context, id);
                 try (FileOutputStream output = new FileOutputStream(playlist)) {
                     output.write(playlistBody.toString().getBytes(StandardCharsets.UTF_8));
                     output.flush();
@@ -445,7 +445,7 @@ public final class RemoteCatalogDialog {
             int id = counter.getInt("ID_COUNTER", 0) + 1;
             counter.edit().putInt("ID_COUNTER", id).apply();
             Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
-            File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
+            File playlist = playlistFile(context, id);
             String badgeText = badgeSuffix(badges,
                     meta.name + " " + stream.displayName() + " " + stream.description);
             String title = safeM3uText(meta.name + " " + badgeText);
@@ -469,6 +469,15 @@ public final class RemoteCatalogDialog {
         } catch (Exception ex) {
             showError(context, "Yayın listesi oluşturulamadı: " + ex.getMessage());
         }
+    }
+
+    /** Keep imported playlists in persistent app storage; cache files may be deleted by Android. */
+    private static File playlistFile(Context context, int id) throws IOException {
+        File directory = new File(context.getFilesDir(), "gezgin-playlists");
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IOException("Kalıcı yayın klasörü oluşturulamadı.");
+        }
+        return new File(directory, "gezgin_catalog_" + id + ".m3u");
     }
 
     private static String safeM3uText(String value) {
