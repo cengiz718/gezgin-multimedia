@@ -33,7 +33,7 @@ jobs:
       - name: Apply Gezgin Multimedia catalog integration overlay
         run: |
           mkdir -p fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog
-          cp fermatax-overlay/java/me/aap/fermata/addon/catalog/RemoteCatalogInspector.java fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog/RemoteCatalogInspector.java
+          cp fermatax-overlay/java/me/aap/fermata/addon/catalog/*.java fermatax/fermata/src/main/java/me/aap/fermata/addon/catalog/
 
       - name: Build phone and Android Auto variants
         run: |
