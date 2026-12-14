@@ -12,6 +12,8 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -68,22 +70,9 @@ public final class RemoteCatalogInspector {
     /** Fetches and classifies an HTTPS JSON endpoint. Execute on a background thread. */
     public static Result inspect(String sourceUrl) throws IOException, JSONException {
         URL url = validateUrl(sourceUrl);
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        connection.setReadTimeout(READ_TIMEOUT_MS);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestMethod("GET");
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "GezginMultimedia/1.0");
+        HttpURLConnection connection = openFollowingHttpsRedirects(url);
 
         try {
-            int status = connection.getResponseCode();
-            if (status >= 300 && status < 400) {
-                throw new IOException("Kaynak yönlendirme yaptı. Güvenlik için otomatik yönlendirme izlenmedi.");
-            }
-            if (status < 200 || status >= 300) {
-                throw new IOException("Kaynak HTTP " + status + " yanıtı verdi.");
-            }
             String contentType = connection.getContentType();
             if (contentType != null && !(contentType.toLowerCase(Locale.ROOT).contains("json")
                     || contentType.toLowerCase(Locale.ROOT).startsWith("text/plain")
@@ -135,6 +124,53 @@ public final class RemoteCatalogInspector {
         } finally {
             connection.disconnect();
         }
+    }
+
+    /**
+     * Follows a small number of HTTPS redirects. Every redirect target is revalidated,
+     * so a source cannot downgrade the request to clear-text HTTP.
+     */
+    private static HttpURLConnection openFollowingHttpsRedirects(URL initial) throws IOException {
+        URL current = initial;
+        Set<String> visited = new HashSet<>();
+        for (int redirects = 0; redirects <= 5; redirects++) {
+            if (!visited.add(current.toExternalForm())) {
+                throw new IOException("Kaynak yönlendirme döngüsü oluşturdu.");
+            }
+            HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_MS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("User-Agent", "GezginMultimedia/1.0");
+
+            int status = connection.getResponseCode();
+            if (status >= 200 && status < 300) return connection;
+
+            if (status == 301 || status == 302 || status == 303
+                    || status == 307 || status == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || location.trim().isEmpty()) {
+                    throw new IOException("Kaynak yönlendirme adresi göndermedi.");
+                }
+                if (redirects == 5) {
+                    throw new IOException("Kaynak çok fazla yönlendirme yaptı.");
+                }
+                try {
+                    URL next = current.toURI().resolve(location.trim()).toURL();
+                    current = validateUrl(next.toExternalForm());
+                } catch (java.net.URISyntaxException | IllegalArgumentException ex) {
+                    throw new IOException("Kaynak yönlendirme adresi geçersiz.", ex);
+                }
+                continue;
+            }
+
+            connection.disconnect();
+            throw new IOException("Kaynak HTTP " + status + " yanıtı verdi.");
+        }
+        throw new IOException("Kaynak yönlendirme tamamlanamadı.");
     }
 
     private static URL validateUrl(String value) throws IOException {
