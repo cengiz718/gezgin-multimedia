@@ -337,14 +337,14 @@ public final class RemoteCatalogDialog {
                                     .append(safeM3uText(meta.name))
                                     .append(" - ")
                                     .append(safeM3uText(stream.displayName()))
-                                    .append("\\n")
+                                    .append("\n")
                                     .append(stream.url)
-                                    .append("\\n");
+                                    .append("\n");
                         }
                         return lines.toString();
                     }));
                 }
-                StringBuilder playlistBody = new StringBuilder("#EXTM3U\\n");
+                StringBuilder playlistBody = new StringBuilder("#EXTM3U\n");
                 Set<String> seen = new HashSet<>();
                 int added = 0;
                 for (Future<String> job : jobs) {
@@ -354,8 +354,8 @@ public final class RemoteCatalogDialog {
                         String[] parts = lines.split("\\n");
                         for (int i = 0; i + 1 < parts.length; i++) {
                             if (parts[i].startsWith("#EXTINF:") && seen.add(parts[i + 1].trim())) {
-                                playlistBody.append(parts[i]).append("\\n")
-                                        .append(parts[i + 1].trim()).append("\\n");
+                                playlistBody.append(parts[i]).append("\n")
+                                        .append(parts[i + 1].trim()).append("\n");
                                 added++;
                             }
                         }
@@ -378,18 +378,20 @@ public final class RemoteCatalogDialog {
                     output.write(playlistBody.toString().getBytes(StandardCharsets.UTF_8));
                     output.flush();
                 }
-                M3uFile file = new M3uFile(rid);
-                file.setName("Gezgin · " + safeM3uText(catalog.name));
-                file.setUrl(playlist.getAbsolutePath());
-                file.setVideo(true);
-                file.setMaxAge(0);
-                activity.getLib().getFolders().addItem(rid.toAndroidUri()).onSuccess(item ->
-                        MAIN.post(() -> {
-                            activity.showFragment(R.id.folders_fragment);
-                            Toast.makeText(context, count + " yayın tek M3U listesi olarak eklendi. Klasörlerden açabilirsiniz.",
-                                    Toast.LENGTH_LONG).show();
-                        })).onFailure(error -> MAIN.post(() ->
-                        showError(context, "Toplu yayın listesi kaydedilemedi: " + error.getMessage())));
+                MAIN.post(() -> {
+                    M3uFile file = new M3uFile(rid);
+                    file.setName("Gezgin · " + safeM3uText(catalog.name));
+                    file.setUrl(playlist.getAbsolutePath());
+                    file.setVideo(true);
+                    file.setMaxAge(0);
+                    activity.getLib().getFolders().addItem(rid.toAndroidUri()).onSuccess(item ->
+                            MAIN.post(() -> {
+                                activity.showFragment(R.id.folders_fragment);
+                                Toast.makeText(context, count + " yayın tek M3U listesi olarak eklendi. Klasörlerden açabilirsiniz.",
+                                        Toast.LENGTH_LONG).show();
+                            })).onFailure(error -> MAIN.post(() ->
+                            showError(context, "Toplu yayın listesi kaydedilemedi: " + error.getMessage())));
+                });
             } catch (Exception ex) {
                 String message = ex.getMessage() == null ? "Toplu katalog içe aktarılamadı." : ex.getMessage();
                 MAIN.post(() -> showError(context, message));
