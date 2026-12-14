@@ -1,12 +1,19 @@
 package me.aap.fermata.addon.catalog;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -330,8 +337,7 @@ public final class RemoteCatalogDialog {
             StremioCatalogClient.Stream stream = streams.get(i);
             String label = stream.displayName();
             if (!stream.description.isEmpty()) label += " · " + stream.description;
-            label += badgeSuffix(badges, label);
-            labels[i] = label;
+            labels[i] = styledStreamLabel(label, badges);
         }
         new AlertDialog.Builder(context).setTitle(meta.name + " · Yayın seç")
                 .setItems(labels, (dialog, which) -> addStreamToLibrary(context, activity, meta,
@@ -562,6 +568,33 @@ public final class RemoteCatalogDialog {
             }
         }
         return java.util.Collections.emptyList();
+    }
+
+    private static CharSequence styledStreamLabel(String label,
+                                                   List<BigBullBadgeCatalog.Badge> badges) {
+        List<BigBullBadgeCatalog.Badge> matches = BigBullBadgeCatalog.match(badges, label);
+        if (matches.isEmpty()) return label;
+        StringBuilder full = new StringBuilder(label);
+        for (BigBullBadgeCatalog.Badge badge : matches) {
+            if (full.length() > 220) break;
+            full.append("  [").append(safeM3uText(badge.name)).append("]");
+        }
+        SpannableString styled = new SpannableString(full.toString());
+        int cursor = label.length();
+        for (BigBullBadgeCatalog.Badge badge : matches) {
+            String token = "[" + safeM3uText(badge.name) + "]";
+            int start = full.indexOf(token, cursor);
+            if (start < 0) continue;
+            int end = start + token.length();
+            styled.setSpan(new BackgroundColorSpan(Color.rgb(212, 175, 55)),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            styled.setSpan(new ForegroundColorSpan(Color.BLACK),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            styled.setSpan(new StyleSpan(Typeface.BOLD),
+                    start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            cursor = end;
+        }
+        return styled;
     }
 
     private static String badgeSuffix(List<BigBullBadgeCatalog.Badge> badges, String text) {
