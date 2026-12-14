@@ -4,4 +4,6 @@
     <item name="gezgin_driving_dashboard" type="id" />
     <item name="gezgin_prayer_times" type="id" />
     <item name="gezgin_daily_info" type="id" />\n    <item name="gezgin_qibla" type="id" />
+    <item name="gezgin_gold" type="id" />
+    <item name="gezgin_daily_faith" type="id" />
 </resources>
