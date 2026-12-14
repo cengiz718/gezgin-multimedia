@@ -8,4 +8,5 @@
     <item name="gezgin_gold" type="id" />
     <item name="gezgin_daily_faith" type="id" />
     <item name="gezgin_religious_library" type="id" />
+    <item name="gezgin_turkish_tv_sources" type="id" />
 </resources>
