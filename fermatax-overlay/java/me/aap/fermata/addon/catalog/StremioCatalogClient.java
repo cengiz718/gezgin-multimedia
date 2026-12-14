@@ -124,39 +124,7 @@ public final class StremioCatalogClient {
     }
 
     private static String read(String value) throws IOException {
-        URL url;
-        try {
-            URI uri = URI.create(value);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || uri.getUserInfo() != null) throw new IOException("Yalnızca HTTPS katalog adresleri desteklenir.");
-            url = uri.toURL();
-        } catch (IllegalArgumentException ex) {
-            throw new IOException("Katalog adresi geçersiz.", ex);
-        }
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "GezginMultimedia/1.0");
-        try {
-            int status = connection.getResponseCode();
-            if (status >= 300 && status < 400) throw new IOException("Katalog yönlendirme yaptı; güvenlik için izlenmedi.");
-            if (status < 200 || status >= 300) throw new IOException("Katalog HTTP " + status + " yanıtı verdi.");
-            try (InputStream input = connection.getInputStream();
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int total = 0, count;
-                while ((count = input.read(buffer)) != -1) {
-                    total += count;
-                    if (total > MAX_BYTES) throw new IOException("Katalog yanıtı 3 MB sınırını aşıyor.");
-                    output.write(buffer, 0, count);
-                }
-                return new String(output.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } finally {
-            connection.disconnect();
-        }
+        return RemoteCatalogHttp.getJson(value, MAX_BYTES, "Stremio kataloğu");
     }
 
     private static boolean isHttpUrl(String value) {
