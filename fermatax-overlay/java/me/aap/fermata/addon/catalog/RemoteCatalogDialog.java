@@ -107,7 +107,7 @@ public final class RemoteCatalogDialog {
                 ? new CharSequence[]{"Eklentileri görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
                 : new CharSequence[]{source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"};
         new AlertDialog.Builder(context).setTitle(source.name)
-                .setMessage(source.url + "\\nTür: " + source.kind)
+                .setMessage(source.url + "\nTür: " + source.kind)
                 .setItems(actions, (dialog, which) -> {
                     if (cloudStream && which == 0) {
                         loadPlugins(context, source);
@@ -169,14 +169,14 @@ public final class RemoteCatalogDialog {
 
     private static void showPluginDetails(Context context, CloudStreamPluginCatalog.Plugin plugin) {
         String details = plugin.name
-                + (plugin.description.isEmpty() ? "" : "\\n\\n" + plugin.description)
-                + "\\n\\nDil: " + plugin.language
-                + "\\nSürüm: " + plugin.version
-                + "\\nTürler: " + join(plugin.tvTypes)
-                + "\\nYazar: " + join(plugin.authors)
-                + "\\nDurum kodu: " + plugin.status
-                + "\\n\\nDosya: " + plugin.url
-                + "\\n\\nNot: Bu ekranda depo bilgileri gösterilir. .cs3 kodu çalıştırılmaz.";
+                + (plugin.description.isEmpty() ? "" : "\n\n" + plugin.description)
+                + "\n\nDil: " + plugin.language
+                + "\nSürüm: " + plugin.version
+                + "\nTürler: " + join(plugin.tvTypes)
+                + "\nYazar: " + join(plugin.authors)
+                + "\nDurum kodu: " + plugin.status
+                + "\n\nDosya: " + plugin.url
+                + "\n\nNot: Bu ekranda depo bilgileri gösterilir. .cs3 kodu çalıştırılmaz.";
         new AlertDialog.Builder(context).setTitle(plugin.name)
                 .setMessage(details)
                 .setPositiveButton(android.R.string.ok, null).show();
