@@ -38,7 +38,7 @@ public final class RemoteCatalogDialog {
                 .setItems(new CharSequence[]{"Yeni kaynak ekle", "Hazır depoları ekle", "Kayıtlı kaynakları yönet"},
                         (dialog, which) -> {
                             if (which == 0) addDialog(context);
-                            else if (which == 1) showPresets(context);
+                            else if (which == 1) showPresets(context, activity);
                             else showSources(context, activity);
                         })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -55,7 +55,7 @@ public final class RemoteCatalogDialog {
             {"WioLand / MegaWio", "https://raw.githubusercontent.com/Wiojelt/WioLand/builds/repo.json"}
     };
 
-    private static void showPresets(Context context) {
+    private static void showPresets(Context context, MainActivityDelegate activity) {
         CharSequence[] labels = new CharSequence[PRESETS.length + 1];
         labels[0] = "Tümünü ekle (" + PRESETS.length + " depo)";
         for (int i = 0; i < PRESETS.length; i++) labels[i + 1] = PRESETS[i][0];
@@ -63,7 +63,7 @@ public final class RemoteCatalogDialog {
                 .setMessage("Bu adresler CloudStream .cs3 eklenti depolarıdır. Depo ve eklenti bilgileri okunur; .cs3 kodu bu uygulamada çalıştırılmaz.")
                 .setItems(labels, (dialog, which) -> {
                     if (which == 0) {
-                        addAllPresets(context);
+                        addAllPresets(context, activity);
                     } else {
                         int index = which - 1;
                         Toast.makeText(context, PRESETS[index][0] + " kontrol ediliyor…", Toast.LENGTH_SHORT).show();
@@ -73,7 +73,7 @@ public final class RemoteCatalogDialog {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    private static void addAllPresets(Context context) {
+    private static void addAllPresets(Context context, MainActivityDelegate activity) {
         Toast.makeText(context, "Altı depo sırayla kontrol ediliyor…", Toast.LENGTH_LONG).show();
         EXECUTOR.execute(() -> {
             int added = 0;
@@ -112,7 +112,7 @@ public final class RemoteCatalogDialog {
                             + "\nZaten kayıtlı: " + duplicateCount
                             + "\nBaşarısız: " + failedCount
                             + (error.isEmpty() ? "" : "\n\nİlk hata: " + error))
-                    .setPositiveButton("Kayıtlı kaynakları aç", (dialog, which) -> showSources(context))
+                    .setPositiveButton("Kayıtlı kaynakları aç", (dialog, which) -> showSources(context, activity))
                     .setNegativeButton("Kapat", null)
                     .show());
         });
@@ -199,7 +199,7 @@ public final class RemoteCatalogDialog {
                                 }).show();
                     }
                 })
-                .setNegativeButton("Geri", (dialog, which) -> showSources(context))
+                .setNegativeButton("Geri", (dialog, which) -> showSources(context, activity))
                 .show();
     }
 
