@@ -1,6 +1,7 @@
 package me.aap.fermata.addon.catalog;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -12,9 +13,17 @@ import androidx.appcompat.app.AlertDialog;
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import me.aap.fermata.R;
+import me.aap.fermata.ui.activity.MainActivityDelegate;
+import me.aap.fermata.vfs.m3u.M3uFile;
+import me.aap.utils.resource.Rid;
 
 /** UI for adding and managing user-supplied remote JSON catalog endpoints. */
 public final class RemoteCatalogDialog {
@@ -23,14 +32,14 @@ public final class RemoteCatalogDialog {
 
     private RemoteCatalogDialog() { }
 
-    public static void show(Context context) {
+    public static void show(Context context, MainActivityDelegate activity) {
         new AlertDialog.Builder(context)
                 .setTitle("Programa Ekle")
                 .setItems(new CharSequence[]{"Yeni kaynak ekle", "Hazır depoları ekle", "Kayıtlı kaynakları yönet"},
                         (dialog, which) -> {
                             if (which == 0) addDialog(context);
                             else if (which == 1) showPresets(context);
-                            else showSources(context);
+                            else showSources(context, activity);
                         })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -132,7 +141,7 @@ public final class RemoteCatalogDialog {
                 .show();
     }
 
-    private static void showSources(Context context) {
+    private static void showSources(Context context, MainActivityDelegate activity) {
         List<RemoteCatalogStore.Source> sources = new RemoteCatalogStore(context).list();
         if (sources.isEmpty()) {
             new AlertDialog.Builder(context).setTitle("Kayıtlı kaynaklar")
@@ -147,28 +156,36 @@ public final class RemoteCatalogDialog {
                     + source.kind + " · " + source.url;
         }
         new AlertDialog.Builder(context).setTitle("Kayıtlı kaynaklar")
-                .setItems(labels, (dialog, which) -> showSourceActions(context, sources.get(which)))
+                .setItems(labels, (dialog, which) -> showSourceActions(context, activity, sources.get(which)))
                 .setNegativeButton(android.R.string.ok, null)
                 .show();
     }
 
-    private static void showSourceActions(Context context, RemoteCatalogStore.Source source) {
+    private static void showSourceActions(Context context, MainActivityDelegate activity,
+                                          RemoteCatalogStore.Source source) {
         boolean cloudStream = RemoteCatalogInspector.Kind.CLOUDSTREAM_PLUGIN_REPOSITORY.name().equals(source.kind);
-        CharSequence[] actions = cloudStream
+        boolean stremio = RemoteCatalogInspector.Kind.STREMIO_COMPATIBLE_MANIFEST.name().equals(source.kind);
+        CharSequence[] actions = stremio
+                ? new CharSequence[]{"Kataloğu görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
+                : cloudStream
                 ? new CharSequence[]{"Eklentileri görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
                 : new CharSequence[]{source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"};
         new AlertDialog.Builder(context).setTitle(source.name)
                 .setMessage(source.url + "\nTür: " + source.kind)
                 .setItems(actions, (dialog, which) -> {
+                    if (stremio && which == 0) {
+                        loadStremioCatalogs(context, activity, source);
+                        return;
+                    }
                     if (cloudStream && which == 0) {
                         loadPlugins(context, source);
                         return;
                     }
-                    int action = cloudStream ? which - 1 : which;
+                    int action = (cloudStream || stremio) ? which - 1 : which;
                     if (action == 0) {
                         try {
                             new RemoteCatalogStore(context).setEnabled(source.id, !source.enabled);
-                            showSources(context);
+                            showSources(context, activity);
                         } catch (JSONException ex) {
                             showError(context, "Kaynak durumu kaydedilemedi.");
                         }
@@ -184,6 +201,145 @@ public final class RemoteCatalogDialog {
                 })
                 .setNegativeButton("Geri", (dialog, which) -> showSources(context))
                 .show();
+    }
+
+    private static void loadStremioCatalogs(Context context, MainActivityDelegate activity,
+                                            RemoteCatalogStore.Source source) {
+        Toast.makeText(context, "Kataloglar yükleniyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                List<StremioCatalogClient.Catalog> catalogs = StremioCatalogClient.catalogs(source.url);
+                MAIN.post(() -> showStremioCatalogs(context, activity, source, catalogs));
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "Kataloglar okunamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static void showStremioCatalogs(Context context, MainActivityDelegate activity,
+                                            RemoteCatalogStore.Source source,
+                                            List<StremioCatalogClient.Catalog> catalogs) {
+        if (catalogs.isEmpty()) {
+            showError(context, "Manifest içinde görüntülenebilir katalog bulunamadı.");
+            return;
+        }
+        CharSequence[] labels = new CharSequence[catalogs.size()];
+        for (int i = 0; i < catalogs.size(); i++) {
+            StremioCatalogClient.Catalog item = catalogs.get(i);
+            labels[i] = item.name + " · " + item.type;
+        }
+        new AlertDialog.Builder(context).setTitle(source.name + " · Kataloglar")
+                .setItems(labels, (dialog, which) -> loadStremioMetas(context, activity, source,
+                        catalogs.get(which)))
+                .setNegativeButton("Geri", (dialog, which) -> showSources(context, activity))
+                .show();
+    }
+
+    private static void loadStremioMetas(Context context, MainActivityDelegate activity,
+                                          RemoteCatalogStore.Source source,
+                                          StremioCatalogClient.Catalog catalog) {
+        Toast.makeText(context, "İçerikler yükleniyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                List<StremioCatalogClient.Meta> metas = StremioCatalogClient.metas(source.url, catalog);
+                MAIN.post(() -> showStremioMetas(context, activity, source, catalog, metas));
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "İçerikler okunamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static void showStremioMetas(Context context, MainActivityDelegate activity,
+                                         RemoteCatalogStore.Source source,
+                                         StremioCatalogClient.Catalog catalog,
+                                         List<StremioCatalogClient.Meta> metas) {
+        if (metas.isEmpty()) {
+            showError(context, "Bu katalogda içerik bulunamadı.");
+            return;
+        }
+        CharSequence[] labels = new CharSequence[metas.size()];
+        for (int i = 0; i < metas.size(); i++) {
+            StremioCatalogClient.Meta item = metas.get(i);
+            labels[i] = item.name + (item.description.isEmpty() ? "" : "\\n" + item.description);
+        }
+        new AlertDialog.Builder(context).setTitle(catalog.name + " · " + metas.size() + " içerik")
+                .setItems(labels, (dialog, which) -> loadStremioStreams(context, activity, source,
+                        metas.get(which)))
+                .setNegativeButton("Kapat", null).show();
+    }
+
+    private static void loadStremioStreams(Context context, MainActivityDelegate activity,
+                                           RemoteCatalogStore.Source source,
+                                           StremioCatalogClient.Meta meta) {
+        Toast.makeText(context, "Yayın bağlantıları aranıyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                List<StremioCatalogClient.Stream> streams = StremioCatalogClient.streams(source.url, meta);
+                MAIN.post(() -> showStremioStreams(context, activity, meta, streams));
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "Yayınlar alınamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static void showStremioStreams(Context context, MainActivityDelegate activity,
+                                           StremioCatalogClient.Meta meta,
+                                           List<StremioCatalogClient.Stream> streams) {
+        if (streams.isEmpty()) {
+            showError(context, "Bu içerik için doğrudan HTTP(S) yayın bulunamadı. Torrent ve harici bağlantılar oynatıcıya aktarılmaz.");
+            return;
+        }
+        CharSequence[] labels = new CharSequence[streams.size()];
+        for (int i = 0; i < streams.size(); i++) {
+            StremioCatalogClient.Stream stream = streams.get(i);
+            String label = stream.displayName();
+            if (!stream.description.isEmpty()) label += " · " + stream.description;
+            labels[i] = label;
+        }
+        new AlertDialog.Builder(context).setTitle(meta.name + " · Yayın seç")
+                .setItems(labels, (dialog, which) -> addStreamToLibrary(context, activity, meta,
+                        streams.get(which)))
+                .setNegativeButton("Kapat", null).show();
+    }
+
+    private static void addStreamToLibrary(Context context, MainActivityDelegate activity,
+                                           StremioCatalogClient.Meta meta,
+                                           StremioCatalogClient.Stream stream) {
+        try {
+            SharedPreferences counter = context.getSharedPreferences("m3u", Context.MODE_PRIVATE);
+            int id = counter.getInt("ID_COUNTER", 0) + 1;
+            counter.edit().putInt("ID_COUNTER", id).apply();
+            Rid rid = Rid.create("m3u", null, String.valueOf(id), -1, null);
+            File playlist = new File(context.getCacheDir(), "gezgin_catalog_" + id + ".m3u");
+            String title = safeM3uText(meta.name);
+            String body = "#EXTM3U\\n#EXTINF:-1," + title + "\\n" + stream.url + "\\n";
+            try (FileOutputStream output = new FileOutputStream(playlist)) {
+                output.write(body.getBytes(StandardCharsets.UTF_8));
+                output.flush();
+            }
+            M3uFile file = new M3uFile(rid);
+            file.setName("Gezgin · " + meta.name);
+            file.setUrl(playlist.getAbsolutePath());
+            file.setVideo(true);
+            file.setMaxAge(0);
+            activity.getLib().getFolders().addItem(rid.toAndroidUri()).onSuccess(item ->
+                    MAIN.post(() -> {
+                        activity.showFragment(R.id.folders_fragment);
+                        Toast.makeText(context, "Yayın Gezgin Multimedia klasörlerine eklendi. Klasörlerden açabilirsiniz.",
+                                Toast.LENGTH_LONG).show();
+                    })).onFailure(error -> MAIN.post(() ->
+                    showError(context, "Yayın listeye eklenemedi: " + error.getMessage())));
+        } catch (Exception ex) {
+            showError(context, "Yayın listesi oluşturulamadı: " + ex.getMessage());
+        }
+    }
+
+    private static String safeM3uText(String value) {
+        if (value == null) return "Gezgin yayın";
+        return value.replace("\\r", " ").replace("\\n", " ").replace(",", " ").trim();
     }
 
     private static void loadPlugins(Context context, RemoteCatalogStore.Source source) {
