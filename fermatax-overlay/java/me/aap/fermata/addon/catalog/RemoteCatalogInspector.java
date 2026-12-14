@@ -27,6 +27,7 @@ public final class RemoteCatalogInspector {
     public enum Kind {
         STREMIO_COMPATIBLE_MANIFEST,
         CLOUDSTREAM_PLUGIN_REPOSITORY,
+        NUVIO_PLUGIN_REPOSITORY,
         BADGE_CATALOG,
         GENERIC_JSON_CATALOG,
         UNKNOWN
@@ -116,9 +117,12 @@ public final class RemoteCatalogInspector {
             boolean stremio = json.has("id") && json.has("version")
                     && (json.has("catalogs") || (!resources.isEmpty() && !types.isEmpty()));
             boolean cloudStream = json.optInt("manifestVersion", 0) == 1 && !pluginLists.isEmpty();
-            boolean badges = json.has("badges") || json.has("badge") || json.has("badgeSets");
+            boolean nuvio = json.optJSONArray("scrapers") != null;
+            boolean badges = json.has("badges") || json.has("badge") || json.has("badgeSets")
+                    || (json.optJSONArray("filters") != null && json.optJSONArray("groups") != null);
 
             Kind kind = stremio ? Kind.STREMIO_COMPATIBLE_MANIFEST
+                    : nuvio ? Kind.NUVIO_PLUGIN_REPOSITORY
                     : cloudStream ? Kind.CLOUDSTREAM_PLUGIN_REPOSITORY
                     : badges ? Kind.BADGE_CATALOG
                     : keys.isEmpty() ? Kind.UNKNOWN : Kind.GENERIC_JSON_CATALOG;
