@@ -1175,11 +1175,24 @@ class MediaCenterFragment : Fragment() {
             )
         }
         val resolver = requireContext().contentResolver
-        val mime = resolver.getType(uri).orEmpty()
-        val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
-            ?.takeIf { it.isNotBlank() } ?: "Cihaz medyası"
-        if (!mime.startsWith("video/") && !mime.startsWith("audio/")) {
-            status.text = "Seçilen dosya video veya ses dosyası değil: ${mime.ifBlank { "bilinmeyen tür" }}"
+        val name = runCatching {
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+                ?.takeIf { it.isNotBlank() }
+            ?: "Cihaz medyası"
+        val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val mime = resolver.getType(uri).orEmpty().ifBlank {
+            android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+        }
+        val isAudio = mime.startsWith("audio/") ||
+            extension in setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma")
+        val isVideo = mime.startsWith("video/") ||
+            extension in setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "ts", "mpeg", "mpg")
+        if (!isVideo && !isAudio) {
+            status.text = "Seçilen dosyanın türü belirlenemedi veya desteklenmiyor: $name"
             return
         }
         playInApp(name, uri.toString())
