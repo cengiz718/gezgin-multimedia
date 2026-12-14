@@ -11,7 +11,7 @@ def once(old, new, label):
     source = source.replace(old, new, 1)
 
 once("import android.view.View;\n",
-     "import android.view.View;\n\nimport me.aap.fermata.addon.catalog.RemoteCatalogDialog;\nimport me.aap.fermata.addon.catalog.DrivingDashboardDialog;\nimport me.aap.fermata.addon.catalog.PrayerTimesDialog;\nimport me.aap.fermata.addon.catalog.DailyInfoDialog;\n",
+     "import android.view.View;\n\nimport me.aap.fermata.addon.catalog.RemoteCatalogDialog;\nimport me.aap.fermata.addon.catalog.DrivingDashboardDialog;\nimport me.aap.fermata.addon.catalog.PrayerTimesDialog;\nimport me.aap.fermata.addon.catalog.DailyInfoDialog;\nimport me.aap.fermata.addon.catalog.QiblaCompassDialog;\n",
      "View import")
 
 once("if (itemId == R.id.folders_add) {\n\t\t\taddFolder();",
@@ -23,7 +23,7 @@ once("b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);",
      "add-folder menu")
 
 once("if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
-     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_daily_info) {\n\t\t\tDailyInfoDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
+     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_daily_info) {\n\t\t\tDailyInfoDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_qibla) {\n\t\t\tQiblaCompassDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
      "add-folder action handler")
 
 fragment.write_text(source, encoding="utf-8")
