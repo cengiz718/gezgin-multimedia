@@ -102,27 +102,94 @@ public final class RemoteCatalogDialog {
     }
 
     private static void showSourceActions(Context context, RemoteCatalogStore.Source source) {
-        String toggle = source.enabled ? "Devre dışı bırak" : "Etkinleştir";
+        boolean cloudStream = RemoteCatalogInspector.Kind.CLOUDSTREAM_PLUGIN_REPOSITORY.name().equals(source.kind);
+        CharSequence[] actions = cloudStream
+                ? new CharSequence[]{"Eklentileri görüntüle", source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"}
+                : new CharSequence[]{source.enabled ? "Devre dışı bırak" : "Etkinleştir", "Sil"};
         new AlertDialog.Builder(context).setTitle(source.name)
-                .setMessage(source.url + "\nTür: " + source.kind)
-                .setPositiveButton(toggle, (dialog, which) -> {
-                    try {
-                        new RemoteCatalogStore(context).setEnabled(source.id, !source.enabled);
-                        showSources(context);
-                    } catch (JSONException ex) {
-                        showError(context, "Kaynak durumu kaydedilemedi.");
+                .setMessage(source.url + "\\nTür: " + source.kind)
+                .setItems(actions, (dialog, which) -> {
+                    if (cloudStream && which == 0) {
+                        loadPlugins(context, source);
+                        return;
+                    }
+                    int action = cloudStream ? which - 1 : which;
+                    if (action == 0) {
+                        try {
+                            new RemoteCatalogStore(context).setEnabled(source.id, !source.enabled);
+                            showSources(context);
+                        } catch (JSONException ex) {
+                            showError(context, "Kaynak durumu kaydedilemedi.");
+                        }
+                    } else {
+                        new AlertDialog.Builder(context).setTitle("Kaynağı sil?")
+                                .setMessage(source.name + " kayıt listesinden çıkarılacak.")
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton("Sil", (confirm, selected) -> {
+                                    new RemoteCatalogStore(context).remove(source.id);
+                                    showSources(context);
+                                }).show();
                     }
                 })
-                .setNeutralButton("Sil", (dialog, which) -> new AlertDialog.Builder(context)
-                        .setTitle("Kaynağı sil?")
-                        .setMessage(source.name + " kayıt listesinden çıkarılacak.")
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton("Sil", (confirm, selected) -> {
-                            new RemoteCatalogStore(context).remove(source.id);
-                            showSources(context);
-                        }).show())
                 .setNegativeButton("Geri", (dialog, which) -> showSources(context))
                 .show();
+    }
+
+    private static void loadPlugins(Context context, RemoteCatalogStore.Source source) {
+        Toast.makeText(context, "Eklenti listesi yükleniyor…", Toast.LENGTH_SHORT).show();
+        EXECUTOR.execute(() -> {
+            try {
+                List<CloudStreamPluginCatalog.Plugin> plugins = CloudStreamPluginCatalog.load(source.url);
+                MAIN.post(() -> showPlugins(context, source, plugins));
+            } catch (IOException | JSONException ex) {
+                String message = ex.getMessage() == null ? "Eklenti listesi okunamadı." : ex.getMessage();
+                MAIN.post(() -> showError(context, message));
+            }
+        });
+    }
+
+    private static void showPlugins(Context context, RemoteCatalogStore.Source source,
+                                    List<CloudStreamPluginCatalog.Plugin> plugins) {
+        if (plugins.isEmpty()) {
+            new AlertDialog.Builder(context).setTitle(source.name)
+                    .setMessage("Bu depoda görüntülenecek eklenti bulunamadı.")
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        CharSequence[] labels = new CharSequence[plugins.size()];
+        for (int i = 0; i < plugins.size(); i++) {
+            CloudStreamPluginCatalog.Plugin plugin = plugins.get(i);
+            labels[i] = plugin.name + (plugin.tvTypes.isEmpty() ? "" : " · " + join(plugin.tvTypes));
+        }
+        new AlertDialog.Builder(context).setTitle(source.name + " · " + plugins.size() + " eklenti")
+                .setItems(labels, (dialog, which) -> showPluginDetails(context, plugins.get(which)))
+                .setNegativeButton("Kapat", null)
+                .show();
+    }
+
+    private static void showPluginDetails(Context context, CloudStreamPluginCatalog.Plugin plugin) {
+        String details = plugin.name
+                + (plugin.description.isEmpty() ? "" : "\\n\\n" + plugin.description)
+                + "\\n\\nDil: " + plugin.language
+                + "\\nSürüm: " + plugin.version
+                + "\\nTürler: " + join(plugin.tvTypes)
+                + "\\nYazar: " + join(plugin.authors)
+                + "\\nDurum kodu: " + plugin.status
+                + "\\n\\nDosya: " + plugin.url
+                + "\\n\\nNot: Bu ekranda depo bilgileri gösterilir. .cs3 kodu çalıştırılmaz.";
+        new AlertDialog.Builder(context).setTitle(plugin.name)
+                .setMessage(details)
+                .setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    private static String join(List<String> values) {
+        if (values == null || values.isEmpty()) return "Belirtilmemiş";
+        StringBuilder out = new StringBuilder();
+        for (String value : values) {
+            if (out.length() > 0) out.append(", ");
+            out.append(value);
+        }
+        return out.toString();
     }
 
     private static void inspectAndSave(Context context, String url) {
