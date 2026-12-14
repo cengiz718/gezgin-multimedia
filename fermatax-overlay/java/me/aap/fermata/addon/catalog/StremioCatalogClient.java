@@ -113,7 +113,7 @@ public final class StremioCatalogClient {
             String authority = base.getHost() + ((base.getPort() < 0) ? "" : ":" + base.getPort());
             return "https://" + authority + path + resource + "/"
                     + encode(type) + "/" + encode(id) + ".json";
-        } catch (IllegalArgumentException | java.net.URISyntaxException ex) {
+        } catch (IllegalArgumentException ex) {
             throw new IOException("Katalog adresi geçersiz.", ex);
         }
     }
