@@ -65,36 +65,7 @@ public final class BigBullBadgeCatalog {
     }
 
     private static String read(String value) throws IOException {
-        try {
-            URI uri = URI.create(value);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
-                    || uri.getUserInfo() != null) throw new IOException("Rozet kaynağı HTTPS olmalıdır.");
-            HttpURLConnection connection = (HttpURLConnection) new URL(value).openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(12000);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("Accept", "application/json");
-            try {
-                int status = connection.getResponseCode();
-                if (status >= 300 && status < 400) throw new IOException("Rozet kaynağı yönlendirme yaptı; güvenlik için izlenmedi.");
-                if (status < 200 || status >= 300) throw new IOException("Rozet kaynağı HTTP " + status + " yanıtı verdi.");
-                try (InputStream in = connection.getInputStream();
-                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                    byte[] buffer = new byte[8192];
-                    int total = 0, count;
-                    while ((count = in.read(buffer)) != -1) {
-                        total += count;
-                        if (total > MAX_BYTES) throw new IOException("Rozet JSON 3 MB sınırını aşıyor.");
-                        out.write(buffer, 0, count);
-                    }
-                    return new String(out.toByteArray(), StandardCharsets.UTF_8);
-                }
-            } finally {
-                connection.disconnect();
-            }
-        } catch (IllegalArgumentException ex) {
-            throw new IOException("Rozet kaynağı adresi geçersiz.", ex);
-        }
+        return RemoteCatalogHttp.getJson(value, MAX_BYTES, "Rozet kataloğu");
     }
 
     private static String safeHttps(String value) {
