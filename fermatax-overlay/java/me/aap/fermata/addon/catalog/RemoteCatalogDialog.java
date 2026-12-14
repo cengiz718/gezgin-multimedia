@@ -195,7 +195,7 @@ public final class RemoteCatalogDialog {
                                 .setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton("Sil", (confirm, selected) -> {
                                     new RemoteCatalogStore(context).remove(source.id);
-                                    showSources(context);
+                                    showSources(context, activity);
                                 }).show();
                     }
                 })
