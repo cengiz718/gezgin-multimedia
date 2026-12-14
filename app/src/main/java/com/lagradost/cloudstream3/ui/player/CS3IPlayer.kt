@@ -767,7 +767,7 @@ class CS3IPlayer : IPlayer {
         private fun createOnlineSource(
             headers: Map<String, String>?,
             interceptor: Interceptor?
-        ): HttpDataSource.Factory {
+        ): DataSource.Factory {
             val client = if (interceptor == null) {
                 app.baseClient
             } else {
@@ -1100,7 +1100,7 @@ class CS3IPlayer : IPlayer {
         subtitleOffset: Long,
         cacheSize: Long,
         videoBufferMs: Long,
-        onlineSource: HttpDataSource.Factory? = null,
+        onlineSource: DataSource.Factory? = null,
         playWhenReady: Boolean = true,
         trackSelector: TrackSelector? = null,
         /**
@@ -2005,12 +2005,19 @@ class CS3IPlayer : IPlayer {
             val provider = getApiFromNameNull(link.source)
             val interceptor: Interceptor? = provider?.getVideoInterceptor(link)
 
-            val onlineSourceFactory =
-                createVideoSource(
-                    link = link,
-                    engine = tryCreateEngine(context, simpleCacheSize),
-                    interceptor = interceptor
-                )
+            // SAF-selected local media uses content:// or file:// URIs. Those schemes
+            // must go through Android's DefaultDataSource, not an HTTP-only source.
+            val mediaScheme = Uri.parse(link.url).scheme?.lowercase()
+            val onlineSourceFactory: DataSource.Factory =
+                if (mediaScheme == "content" || mediaScheme == "file" || mediaScheme == "android.resource") {
+                    context.createOfflineSource()
+                } else {
+                    createVideoSource(
+                        link = link,
+                        engine = tryCreateEngine(context, simpleCacheSize),
+                        interceptor = interceptor
+                    )
+                }
 
             val offlineSourceFactory = context.createOfflineSource()
 
