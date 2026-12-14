@@ -41,9 +41,14 @@ jobs:
           mkdir -p fermatax/fermata/src/main/res/values
           cp fermatax-overlay/res/values/*.xml fermatax/fermata/src/main/res/values/
 
+      - name: Improve Turkish XMLTV channel matching and run regression tests
+        run: |
+          python3 fermatax-overlay/scripts/patch_turkish_epg_matching.py
+          chmod +x fermatax/gradlew
+          ./fermatax/gradlew --no-daemon -p fermatax :tv:testDebugUnitTest
+
       - name: Build phone and Android Auto variants
         run: |
-          chmod +x fermatax/gradlew
           ./fermatax/gradlew --no-daemon -p fermatax \
             -PAPP_ID=com.gezgin.multimedia \
             -PAPP_NAME="Gezgin Multimedia" \
