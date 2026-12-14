@@ -1,0 +1,1 @@
+# Programa Ekle UI\n\nThe FermataX Folders screen includes a remote JSON catalog entry. The URL is inspected over HTTPS and persisted locally. Catalog item playback/rendering is not yet implemented.\n
