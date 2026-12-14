@@ -23,7 +23,7 @@ once("b.addItem(R.id.m3u_playlist, R.string.m3u_playlist);",
      "add-folder menu")
 
 once("if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
-     "if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
+     "if (itemId == R.id.gezgin_remote_catalog) {\n\t\t\tRemoteCatalogDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_driving_dashboard) {\n\t\t\tDrivingDashboardDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.gezgin_prayer_times) {\n\t\t\tPrayerTimesDialog.show(getContext());\n\t\t\treturn true;\n\t\t} else if (itemId == R.id.vfs_file_system) {\n\t\t\taddFolderPicker();",
      "add-folder action handler")
 
 fragment.write_text(source, encoding="utf-8")
