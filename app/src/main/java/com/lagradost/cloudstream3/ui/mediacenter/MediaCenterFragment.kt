@@ -189,6 +189,9 @@ object MediaCenterParser {
 
 class MediaCenterFragment : Fragment() {
     private val prefs by lazy { requireContext().getSharedPreferences("gezgin_media_center", 0) }
+    private val playlistFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) loadPlaylistFile(uri)
+    }
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
     private lateinit var channelContainer: LinearLayout
@@ -584,6 +587,9 @@ class MediaCenterFragment : Fragment() {
         val playlist = field("M3U / M3U8 oynatma listesi URL").apply { setText(prefs.getString("m3u", "")) }
         val epg = field("XMLTV EPG URL").apply { setText(prefs.getString("epg", "")) }
         content.addView(button("Kanal listesini yükle") { loadPlaylist(playlist.text.toString()) })
+        content.addView(button("Cihazdan M3U / M3U8 dosyası seç") {
+            playlistFilePicker.launch(arrayOf("*/*"))
+        })
         content.addView(button("EPG program rehberini yükle") { loadEpg(epg.text.toString()) })
         content.addView(button("Kayıtlı listeleri göster") { renderChannels() })
         content.addView(TextView(context).apply {
@@ -1065,6 +1071,29 @@ class MediaCenterFragment : Fragment() {
                 status.text = "${channels.size} kanal bulundu."
                 renderChannels()
             }.onFailure { status.text = "M3U yüklenemedi: ${it.message ?: "Bağlantı hatası"}" }
+        }
+    }
+
+    private fun loadPlaylistFile(uri: Uri) {
+        status.text = "Cihazdaki oynatma listesi okunuyor…"
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: throw IllegalStateException("Dosya açılamadı.")
+                }
+            }.onSuccess { data ->
+                val parsed = MediaCenterParser.parseM3u(data)
+                if (parsed.isEmpty()) {
+                    status.text = "Dosyada geçerli M3U kanal kaydı bulunamadı."
+                } else {
+                    channels = parsed
+                    status.text = "Dosyadan ${channels.size} kanal yüklendi."
+                    renderChannels()
+                }
+            }.onFailure {
+                status.text = "M3U dosyası okunamadı: ${it.message ?: "Dosya erişim hatası"}"
+            }
         }
     }
 
