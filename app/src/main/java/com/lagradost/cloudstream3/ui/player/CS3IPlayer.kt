@@ -1866,11 +1866,17 @@ class CS3IPlayer : IPlayer {
     private fun loadOnlinePlayer(context: Context, link: ExtractorLink, retry: Boolean = false) {
         Log.i(TAG, "loadOnlinePlayer $link")
         try {
-            val localExtension = Uri.parse(link.url).lastPathSegment
-                ?.substringAfterLast('.', "")?.lowercase()
-            val isLocalAudio = Uri.parse(link.url).scheme?.lowercase() in setOf("content", "file") &&
+            val localUri = Uri.parse(link.url)
+            val localExtension = localUri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()
+            val isLocalUri = localUri.scheme?.lowercase() in setOf("content", "file", "android.resource")
+            val isLocalAudio = isLocalUri &&
                 localExtension in setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "wma")
-            val mime = if (isLocalAudio) MimeTypes.AUDIO_UNKNOWN else when (link.type) {
+            val isLocalVideo = isLocalUri &&
+                localExtension in setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "ts", "mpeg", "mpg")
+            val mime = when {
+                isLocalAudio -> MimeTypes.AUDIO_UNKNOWN
+                isLocalVideo -> MimeTypes.VIDEO_UNKNOWN
+                else -> when (link.type) {
                 ExtractorLinkType.M3U8 -> MimeTypes.APPLICATION_M3U8
                 ExtractorLinkType.DASH -> MimeTypes.APPLICATION_MPD
                 ExtractorLinkType.VIDEO -> MimeTypes.VIDEO_MP4
@@ -1954,6 +1960,7 @@ class CS3IPlayer : IPlayer {
                         .show().setDefaultFocus()
 
                     return
+                }
                 }
             }
 
