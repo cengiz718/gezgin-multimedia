@@ -749,19 +749,163 @@ class MediaCenterFragment : Fragment() {
             textSize = 19f
             setPadding(0, 18, 0, 8)
         })
-        content.addView(button("Nuvio eklenti manifestini aç") { openPlatform("https://repo.bigbullapp.com/nuvio/manifest.json") })
-        content.addView(button("BigBull canlı katalog manifestini aç") { openPlatform("https://katalog.bigbullapp.com/live/manifest.json") })
-        content.addView(button("BigBull rozet kataloğunu aç") { openPlatform("https://bigbullapp.github.io/badges/bigbull-badges.json") })
+        val addonOutput = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(button("Nuvio eklenti kataloğunu yükle") {
+            loadAddonManifest("https://repo.bigbullapp.com/nuvio/manifest.json", addonOutput)
+        })
+        content.addView(button("BigBull canlı katalog manifestini yükle") {
+            loadAddonManifest("https://katalog.bigbullapp.com/live/manifest.json", addonOutput)
+        })
+        content.addView(button("BigBull rozet manifestini incele") {
+            loadAddonManifest("https://bigbullapp.github.io/badges/bigbull-badges.json", addonOutput)
+        })
         content.addView(TextView(context).apply {
-            text = "Bu adresler Nuvio / Stremio uyumlu manifest ve katalog kaynaklarıdır; CloudStream repo.json eklentisi değildir. Kaynakları ayrı tutuyoruz; bu sürümde doğrudan Nuvio eklenti çalıştırıcısı bulunduğu anlamına gelmez."
+            text = "Manifestler ayrı bir eklenti alanında okunur. CloudStream'in mevcut repo ekleme ve eklenti yükleme sistemi değiştirilmez. Katalog ve yayın desteği, manifestin sunduğu Stremio uyumlu kaynaklarla sınırlıdır."
             textSize = 12f
             setPadding(0, 4, 0, 12)
         })
+        content.addView(addonOutput)
         prefs.getString("m3u", null)?.takeIf { it.isNotBlank() }?.let { loadPlaylist(it) }
         prefs.getString("epg", null)?.takeIf { it.isNotBlank() }?.let { loadEpg(it) }
         return scroll
     }
 
+
+    private fun addonRequest(url: String): JSONObject {
+        val connection = URL(url).openConnection()
+        connection.connectTimeout = 12000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("User-Agent", "GezginMultimedia/1.0")
+        return JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
+    }
+
+    private fun loadAddonManifest(manifestUrl: String, target: LinearLayout) {
+        target.removeAllViews()
+        target.addView(TextView(requireContext()).apply { text = "Manifest yükleniyor…"; textSize = 14f })
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { withContext(Dispatchers.IO) { addonRequest(manifestUrl) } }
+                .onSuccess { manifest ->
+                    target.removeAllViews()
+                    val addonName = manifest.optJSONObject("manifest")?.optString("name")
+                        ?.takeIf { !it.isNullOrBlank() }
+                        ?: manifest.optString("name", "Harici eklenti")
+                    val version = manifest.optJSONObject("manifest")?.optString("version")
+                        ?.takeIf { !it.isNullOrBlank() }
+                        ?: manifest.optString("version", "Belirtilmemiş")
+                    target.addView(TextView(requireContext()).apply {
+                        text = "$addonName  •  Sürüm: $version"
+                        textSize = 17f
+                        setPadding(0, 8, 0, 8)
+                    })
+                    val body = manifest.optJSONObject("manifest") ?: manifest
+                    val catalogs = body.optJSONArray("catalogs")
+                    if (catalogs == null || catalogs.length() == 0) {
+                        target.addView(TextView(requireContext()).apply {
+                            text = "Manifest okundu; kullanılabilir katalog listesi bulunamadı. Bu adres bir rozet/veri JSON dosyası olabilir."
+                            textSize = 13f
+                        })
+                    } else {
+                        val base = manifestUrl.substringBeforeLast("/")
+                        for (index in 0 until catalogs.length()) {
+                            val catalog = catalogs.optJSONObject(index) ?: continue
+                            val type = catalog.optString("type").ifBlank { "movie" }
+                            val id = catalog.optString("id")
+                            val name = catalog.optString("name").ifBlank { id }
+                            if (id.isBlank()) continue
+                            target.addView(button("Kataloğu yükle: $name") {
+                                loadAddonCatalog(base, type, id, name, target)
+                            })
+                        }
+                    }
+                    status.text = "$addonName manifesti okundu."
+                }
+                .onFailure {
+                    target.removeAllViews()
+                    target.addView(TextView(requireContext()).apply {
+                        text = "Manifest alınamadı: ${it.message ?: "Bağlantı veya JSON hatası"}"
+                    })
+                }
+        }
+    }
+
+    private fun loadAddonCatalog(base: String, type: String, id: String, title: String, target: LinearLayout) {
+        target.removeAllViews()
+        target.addView(TextView(requireContext()).apply { text = "$title kataloğu yükleniyor…" })
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    addonRequest("$base/catalog/${Uri.encode(type)}/${Uri.encode(id)}.json")
+                }
+            }.onSuccess { response ->
+                target.removeAllViews()
+                val metas = response.optJSONArray("metas")
+                if (metas == null || metas.length() == 0) {
+                    target.addView(TextView(requireContext()).apply { text = "Bu katalogda içerik bulunamadı." })
+                    return@onSuccess
+                }
+                target.addView(TextView(requireContext()).apply {
+                    text = "$title • ${metas.length()} içerik"
+                    textSize = 16f
+                })
+                for (i in 0 until metas.length()) {
+                    val meta = metas.optJSONObject(i) ?: continue
+                    val metaId = meta.optString("id")
+                    val metaType = meta.optString("type").ifBlank { type }
+                    val metaName = meta.optString("name").ifBlank { metaId }
+                    if (metaId.isBlank()) continue
+                    target.addView(button(metaName) {
+                        loadAddonStreams(base, metaType, metaId, metaName, target)
+                    })
+                }
+            }.onFailure {
+                target.removeAllViews()
+                target.addView(TextView(requireContext()).apply {
+                    text = "Katalog yüklenemedi: ${it.message ?: "Sunucu hatası"}"
+                })
+            }
+        }
+    }
+
+    private fun loadAddonStreams(base: String, type: String, id: String, title: String, target: LinearLayout) {
+        target.removeAllViews()
+        target.addView(TextView(requireContext()).apply { text = "$title için yayın kaynakları aranıyor…" })
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    addonRequest("$base/stream/${Uri.encode(type)}/${Uri.encode(id)}.json")
+                }
+            }.onSuccess { response ->
+                target.removeAllViews()
+                val streams = response.optJSONArray("streams")
+                if (streams == null || streams.length() == 0) {
+                    target.addView(TextView(requireContext()).apply {
+                        text = "Bu içerik için eklenti yayın bağlantısı döndürmedi."
+                    })
+                    return@onSuccess
+                }
+                target.addView(TextView(requireContext()).apply { text = "$title • ${streams.length()} yayın kaynağı" })
+                for (i in 0 until streams.length()) {
+                    val stream = streams.optJSONObject(i) ?: continue
+                    val url = stream.optString("url")
+                    val label = stream.optString("title").ifBlank {
+                        stream.optString("name").ifBlank { "Yayın ${i + 1}" }
+                    }
+                    if (url.startsWith("https://") || url.startsWith("http://")) {
+                        target.addView(button("Oynat: $label") { playInApp(title, url) })
+                    } else if (stream.has("infoHash")) {
+                        target.addView(TextView(requireContext()).apply {
+                            text = "$label • Torrent kaynağı (bu oynatıcıda doğrudan açılamaz)"
+                        })
+                    }
+                }
+            }.onFailure {
+                target.removeAllViews()
+                target.addView(TextView(requireContext()).apply {
+                    text = "Yayınlar alınamadı: ${it.message ?: "Sunucu hatası"}"
+                })
+            }
+        }
+    }
 
     private fun parseXmlTvTime(value: String): Long? {
         return runCatching {
