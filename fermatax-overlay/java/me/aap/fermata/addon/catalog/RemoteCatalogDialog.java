@@ -181,8 +181,8 @@ public final class RemoteCatalogDialog {
     private static void showSourceActions(Context context, MainActivityDelegate activity,
                                           RemoteCatalogStore.Source source) {
         boolean cloudStream = RemoteCatalogInspector.Kind.CLOUDSTREAM_PLUGIN_REPOSITORY.name().equals(source.kind);
-        boolean nuvio = RemoteCatalogInspector.Kind.NUVIO_PLUGIN_REPOSITORY.name().equals(source.kind);
-        boolean badges = RemoteCatalogInspector.Kind.BADGE_CATALOG.name().equals(source.kind);
+        boolean nuvio = isNuvioSource(source);
+        boolean badges = isBadgeSource(source);
         boolean stremio = RemoteCatalogInspector.Kind.STREMIO_COMPATIBLE_MANIFEST.name().equals(source.kind);
         boolean browsable = stremio || cloudStream || nuvio || badges;
         CharSequence[] actions = stremio
@@ -560,9 +560,19 @@ public final class RemoteCatalogDialog {
         });
     }
 
+    private static boolean isNuvioSource(RemoteCatalogStore.Source source) {
+        return RemoteCatalogInspector.Kind.NUVIO_PLUGIN_REPOSITORY.name().equals(source.kind)
+                || source.url.toLowerCase(java.util.Locale.ROOT).contains("/nuvio/manifest.json");
+    }
+
+    private static boolean isBadgeSource(RemoteCatalogStore.Source source) {
+        return RemoteCatalogInspector.Kind.BADGE_CATALOG.name().equals(source.kind)
+                || source.url.toLowerCase(java.util.Locale.ROOT).contains("bigbull-badges.json");
+    }
+
     private static List<BigBullBadgeCatalog.Badge> activeBadges(Context context) {
         for (RemoteCatalogStore.Source source : new RemoteCatalogStore(context).list()) {
-            if (source.enabled && RemoteCatalogInspector.Kind.BADGE_CATALOG.name().equals(source.kind)) {
+            if (source.enabled && isBadgeSource(source)) {
                 try { return BigBullBadgeCatalog.load(source.url); }
                 catch (IOException | JSONException ignored) { return java.util.Collections.emptyList(); }
             }
