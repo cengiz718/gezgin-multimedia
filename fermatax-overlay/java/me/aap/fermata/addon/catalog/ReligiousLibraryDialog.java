@@ -3,9 +3,10 @@ package me.aap.fermata.addon.catalog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.view.KeyEvent;
-import android.view.View;
+import android.net.Uri;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -70,6 +71,9 @@ public final class ReligiousLibraryDialog {
         WebView web = new WebView(context);
         web.setBackgroundColor(Color.WHITE);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setLoadWithOverviewMode(true);
         web.getSettings().setUseWideViewPort(true);
@@ -79,13 +83,17 @@ public final class ReligiousLibraryDialog {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String scheme = request.getUrl().getScheme();
-                return !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme));
+                return !isTrustedUrl(request.getUrl());
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return !(url != null && (url.startsWith("https://") || url.startsWith("http://")));
+                return url == null || !isTrustedUrl(Uri.parse(url));
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
             }
         });
 
@@ -113,9 +121,26 @@ public final class ReligiousLibraryDialog {
             }
             return false;
         });
+        page.setOnDismissListener(d -> {
+            web.stopLoading();
+            web.loadUrl("about:blank");
+            web.clearHistory();
+            web.removeAllViews();
+            web.destroy();
+        });
         page.show();
         page.getWindow().setLayout(-1, -1);
         web.loadUrl(address);
+    }
+
+    private static boolean isTrustedUrl(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        return "kuran.diyanet.gov.tr".equals(host)
+                || "diyanet.tv".equals(host)
+                || host.endsWith(".diyanet.tv");
     }
 
     private static int dp(Context context, int value) {
